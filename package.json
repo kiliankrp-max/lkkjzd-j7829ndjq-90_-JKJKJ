@@ -1,0 +1,15 @@
+{
+  "name": "tableau-de-bord-vinted",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tableau de bord multi-comptes Vinted : ventes, annonces, synchro, statistiques.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.12.0"
+  }
+}
