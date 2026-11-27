@@ -196,7 +196,8 @@ function newAccount(p = {}) {
 
 /* ---------- calculs de base ---------- */
 const costOf = s => (s.cost != null && s.cost !== '') ? +s.cost : (+ST.settings.defaultCostPct || 0) * s.price / 100;
-const profitOf = s => s.price - costOf(s) - (+s.fees || 0);
+const feesOf = s => (s.fees != null && s.fees !== '') ? +s.fees : ((+ST.settings.fraisVinted || 0) * (+s.price || 0) / 100 + (+ST.settings.fraisFixed || 0));
+const profitOf = s => s.price - costOf(s) - feesOf(s);
 let SALES = [];      // ventes comptées (hors annulées), triées par date
 let LISTINGS = [];   // annonces publiées (avec date), triées
 function prepare() {
@@ -491,7 +492,7 @@ function thumb(o) {
    ===================================================================== */
 const UI = { period: '30d', livePeriod: '30d', acc: null, sort: 'profit', showAll: false, page: 'dashboard', vLimit: 200, aLimit: 200, propTab: 'all',
   snipeItems: [], snipeBrandStats: {}, snipeSeenUrls: new Set(), snipeSeenTitles: new Set(), snipeScanning: false, snipeLastScan: null, snipeCountdown: 0, snipeTab: 'live' };
-try { const p = localStorage.getItem('vd-period'); if (p) UI.period = p; } catch (e) { /* stockage indisponible */ }
+try { const p = localStorage.getItem('vd-period') || localStorage.getItem('vd-period-default'); if (p) UI.period = p; } catch (e) { /* stockage indisponible */ }
 
 function deltaHTML(cur, prev, cmp) {
   if (!(prev > 0)) return (cur > 0 ? '<b class="up">nouveau</b> ' : '<b class="flat">—</b> ') + esc(cmp);
@@ -525,9 +526,18 @@ function renderWallet() {
   const goal = +ST.settings.goal || 0;
   const NOW = new Date();
   const ca = totals(salesIn(new Date(NOW.getFullYear(), NOW.getMonth(), 1), NOW, UI.acc)).ca;
-  if (!goal) { $('#goal').innerHTML = `<span>CA de ${esc(MONTH.format(NOW))} : <b class="tn">${esc(eur(ca))}</b></span><a class="link" href="#reglages">Définir un objectif</a>`; return; }
+  const daysInMonth = new Date(NOW.getFullYear(), NOW.getMonth() + 1, 0).getDate();
+  const daysPassed = NOW.getDate() + NOW.getHours() / 24;
+  const monthRatio = daysPassed / daysInMonth;
+  const projected = monthRatio > 0.05 ? Math.round(ca / monthRatio) : null;
+  if (!goal) {
+    const projStr = projected ? ` · prévision fin de mois : <b class="tn">${esc(eur(projected))}</b>` : '';
+    $('#goal').innerHTML = `<span>CA de ${esc(MONTH.format(NOW))} : <b class="tn">${esc(eur(ca))}</b>${projStr}</span><a class="link" href="#reglages">Définir un objectif</a>`;
+    return;
+  }
   const pct = ca / goal * 100;
-  $('#goal').innerHTML = `<span>Objectif ${esc(MONTH.format(NOW))}</span><span class="gbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(100, pct))}"><span style="width:${Math.min(100, pct).toFixed(1)}%"></span></span><span class="tn"><b>${esc(eur(ca))}</b> / ${esc(eur(goal))} · ${Math.round(pct)}${NB}%</span><a class="link" href="#reglages">Modifier</a>`;
+  const projHtml = projected ? `<span style="color:${projected >= goal ? 'var(--green)' : 'var(--muted)'}">Prévision : ${esc(eur(projected))}</span>` : '';
+  $('#goal').innerHTML = `<span>Objectif ${esc(MONTH.format(NOW))}</span><span class="gbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(100, pct))}"><span style="width:${Math.min(100, pct).toFixed(1)}%"></span></span><span class="tn"><b>${esc(eur(ca))}</b> / ${esc(eur(goal))} · ${Math.round(pct)}${NB}%</span>${projHtml}<a class="link" href="#reglages">Modifier</a>`;
 }
 function renderCharts(r, s) {
   const unit = r.gran === 'hour' ? 'heure' : 'jour';
@@ -818,6 +828,21 @@ function applyTheme(t) {
 function renderReglages() {
   $('#set-goal').value = +ST.settings.goal || 0;
   $('#set-cost').value = +ST.settings.defaultCostPct || 0;
+  $('#set-frais').value = +ST.settings.fraisVinted || 5;
+  $('#set-marge').value = +ST.settings.margeCible || 0;
+  const ls = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  if ($('#set-devise')) $('#set-devise').value = ls('vd-devise') || '€';
+  if ($('#set-datefmt')) $('#set-datefmt').value = ls('vd-datefmt') || 'dmy';
+  if ($('#set-arrondi')) $('#set-arrondi').checked = ls('vd-arrondi') === '1';
+  if ($('#set-alerte-marge')) $('#set-alerte-marge').checked = ls('vd-alerte-marge') === '1';
+  if ($('#set-alerte-min')) $('#set-alerte-min').value = ls('vd-alerte-min') || 20;
+  if ($('#set-rappel-sync')) $('#set-rappel-sync').checked = ls('vd-rappel-sync') === '1';
+  if ($('#set-rappel-h')) $('#set-rappel-h').value = ls('vd-rappel-h') || 24;
+  if ($('#set-backup-count')) $('#set-backup-count').value = ls('vd-backup-count') || 30;
+  if ($('#set-frais-fixed')) $('#set-frais-fixed').value = +ST.settings.fraisFixed || 0.70;
+  if ($('#set-period-default')) $('#set-period-default').value = ls('vd-period-default') || '30d';
+  if ($('#set-listing-default-status')) $('#set-listing-default-status').value = ls('vd-listing-default-status') || 'draft';
+  if ($('#set-discord-webhook')) $('#set-discord-webhook').value = ST.settings.discordWebhook || '';
   const th = currentTheme();
   $$('[data-theme-set]').forEach(b => b.classList.toggle('active', b.dataset.themeSet === th));
   const cs = chartStyle();
@@ -2536,6 +2561,41 @@ function closeModal() { modal.hidden = true; mbox.innerHTML = ''; mbox.classList
 modal.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
 
+function quickCalcModal() {
+  const fv = +ST.settings.fraisVinted || 0;
+  const ff = +ST.settings.fraisFixed || 0;
+  const mc = +ST.settings.margeCible || 30;
+  openModal(`<h2 id="modal-t">Calculateur rapide</h2>
+    <form class="form" id="qcform" novalidate>
+      <label>Prix d'achat (€)<input id="qc-achat" type="number" step="0.01" min="0" placeholder="0.00" autocomplete="off"></label>
+      <label>Marge cible (%)<input id="qc-marge" type="number" step="1" min="0" max="99" value="${mc}"></label>
+      <label>Frais Vinted (%)<input id="qc-fv" type="number" step="0.1" min="0" value="${fv}"></label>
+      <label>Frais fixes (€)<input id="qc-ff" type="number" step="0.01" min="0" value="${ff}"></label>
+    </form>
+    <div class="calc-result" id="qc-out">
+      <div class="calc-row"><span>Prix de vente</span><b id="qc-pv">—</b></div>
+      <div class="calc-row"><span>Bénéfice net</span><b id="qc-ben">—</b></div>
+      <div class="calc-row"><span>Frais totaux</span><b id="qc-ftot">—</b></div>
+    </div>
+    <div class="form-acts"><div><button class="btn ghost" type="button" data-close>Fermer</button></div></div>`);
+  const recalc = () => {
+    const achat = parseFloat($('#qc-achat').value) || 0;
+    const marge = parseFloat($('#qc-marge').value) / 100 || 0;
+    const fvPct = parseFloat($('#qc-fv').value) / 100 || 0;
+    const ffEur = parseFloat($('#qc-ff').value) || 0;
+    const denom = 1 - fvPct - marge;
+    if (denom <= 0 || achat <= 0) { $('#qc-pv').textContent = '—'; $('#qc-ben').textContent = '—'; $('#qc-ftot').textContent = '—'; return; }
+    const pv = (achat + ffEur) / denom;
+    const fraisTot = pv * fvPct + ffEur;
+    const ben = pv - achat - fraisTot;
+    $('#qc-pv').textContent = eur(Math.ceil(pv * 2) / 2);
+    $('#qc-ben').textContent = eur(ben);
+    $('#qc-ftot').textContent = eur(fraisTot);
+  };
+  ['#qc-achat','#qc-marge','#qc-fv','#qc-ff'].forEach(id => $(id).addEventListener('input', recalc));
+  $('#qc-achat').focus();
+}
+
 function field(f) {
   const id = 'f-' + f.name;
   const full = f.full ? ' class="full"' : '';
@@ -2667,6 +2727,11 @@ function saleForm(s, preset) {
       if (isNew) {
         ST.sales.push(s);
         if (s.listingId) { const l = ST.listings.find(x => x.id === s.listingId); if (l) l.status = 'sold'; }
+        const _wh = ST.settings.discordWebhook;
+        if (_wh) {
+          const _profit = price - (parseNum(d.cost) || 0) - (parseNum(d.fees) || 0);
+          fetch(_wh, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ embeds: [{ title: `🛒 Nouvelle vente — ${s.title}`, color: 0x22c55e, fields: [{ name: 'Prix', value: `${eur2(price)} €`, inline: true }, { name: 'Bénéfice', value: `${eur2(_profit)} €`, inline: true }, { name: 'Compte', value: accName(s.accountId) || '—', inline: true }], timestamp: new Date().toISOString() }] }) }).catch(() => {});
+        }
       }
       commit('sale', `${isNew ? 'Vente ajoutée' : 'Vente modifiée'} : ${s.title} (${eur2(price)})`, s.accountId);
       toast(isNew ? 'Vente ajoutée' : 'Vente enregistrée');
@@ -2755,7 +2820,8 @@ async function photoForAI(src) {
 function listingForm(l) {
   if (needAccount()) return;
   const isNew = !l;
-  l = l || { id: uid(), accountId: UI.acc || ST.accounts[0].id, title: '', category: '', price: null, status: 'draft', publishedAt: null, views: null, favourites: null, cost: null, fees: 0, photos: [], createdAt: Date.now(), source: 'manuel' };
+  const _defSt = (() => { try { return localStorage.getItem('vd-listing-default-status') || 'draft'; } catch { return 'draft'; } })();
+  l = l || { id: uid(), accountId: UI.acc || ST.accounts[0].id, title: '', category: '', price: null, status: _defSt, publishedAt: null, views: null, favourites: null, cost: null, fees: 0, photos: [], createdAt: Date.now(), source: 'manuel' };
   const photos = [...(l.photos || [])];
   const v = x => x == null ? '' : x;
   openModal(`<h2 id="modal-t">${isNew ? 'Nouvelle annonce' : 'Fiche annonce'}</h2>
@@ -2791,7 +2857,7 @@ function listingForm(l) {
     </form>
     <p class="err-msg" id="mform-err" hidden></p>
     <div class="form-acts">${isNew ? '' : '<button class="btn danger" type="button" id="mform-del">Supprimer</button>'}
-      <button class="btn" type="button" id="mk-pub">Préparer la publication</button>${isNew ? '' : '<button class="btn" type="button" id="mk-sale">Créer la vente</button>'}
+      <button class="btn" type="button" id="mk-pub">Préparer la publication</button>${isNew ? '' : '<button class="btn" type="button" id="mk-sale">Créer la vente</button>'}${isNew ? '' : '<button class="btn" type="button" id="mk-dup">Dupliquer</button>'}
       <div><button class="btn ghost" type="button" data-close>Annuler</button><button class="btn primary" type="submit" form="mform">Enregistrer</button></div></div>`);
   mbox.classList.add('wide');
   const form = $('#mform');
@@ -2870,6 +2936,10 @@ function listingForm(l) {
       if (!ok) return;
       ST.listings = ST.listings.filter(x => x.id !== l.id);
       commit('delete', `Annonce supprimée : ${l.title}`, l.accountId);
+    });
+    $('#mk-dup').addEventListener('click', () => {
+      closeModal();
+      listingForm({ ...l, id: uid(), createdAt: Date.now(), publishedAt: null, status: 'draft', views: null, favourites: null });
     });
   }
 }
@@ -3620,6 +3690,9 @@ document.addEventListener('click', e => {
   if (fa) { UI.acc = fa.dataset.filterAcc; location.hash = ''; route(); }
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'c' && !e.ctrlKey && !e.metaKey && !e.altKey && modal.hidden && !['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) {
+    e.preventDefault(); quickCalcModal(); return;
+  }
   if (e.key === 'Enter') {
     if (e.target.id === 'snipe-q-input') {
       e.preventDefault();
@@ -3725,12 +3798,66 @@ $('#settings-form').addEventListener('submit', e => {
   e.preventDefault();
   ST.settings.goal = Math.max(0, parseNum($('#set-goal').value) || 0);
   ST.settings.defaultCostPct = clamp(parseNum($('#set-cost').value) || 0, 0, 100);
+  ST.settings.fraisVinted = clamp(parseNum($('#set-frais').value) || 0, 0, 30);
+  ST.settings.fraisFixed = clamp(parseNum($('#set-frais-fixed').value) || 0, 0, 10);
+  ST.settings.margeCible = clamp(parseNum($('#set-marge').value) || 0, 0, 100);
   if (!ST.buyer) ST.buyer = {};
   ST.buyer.accountName = ($('#set-buyer-account') || {}).value || '';
   ST.buyer.deliveryType = ($('#set-buyer-delivery') || {}).value || 'relay';
   ST.buyer.zip = ($('#set-buyer-zip') || {}).value || '';
   commit('account', 'Réglages modifiés');
   toast('Réglages enregistrés');
+});
+
+const _lss = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const _fDisplay = $('#settings-form-display');
+if (_fDisplay) _fDisplay.addEventListener('submit', e => {
+  e.preventDefault();
+  _lss('vd-devise', $('#set-devise').value);
+  _lss('vd-datefmt', $('#set-datefmt').value);
+  _lss('vd-arrondi', $('#set-arrondi').checked ? '1' : '0');
+  _lss('vd-period-default', $('#set-period-default').value);
+  _lss('vd-listing-default-status', $('#set-listing-default-status').value);
+  toast('Affichage enregistré');
+});
+
+const _fDiscord = $('#settings-form-discord');
+if (_fDiscord) _fDiscord.addEventListener('submit', e => {
+  e.preventDefault();
+  ST.settings.discordWebhook = $('#set-discord-webhook').value.trim();
+  commit('account', 'Webhook Discord enregistré');
+  toast('Webhook Discord enregistré');
+});
+const _discordTest = $('#set-discord-test');
+if (_discordTest) _discordTest.addEventListener('click', () => {
+  const url = $('#set-discord-webhook').value.trim();
+  if (!url) { toast('Colle d\'abord l\'URL du webhook'); return; }
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ embeds: [{ title: '✅ Connexion réussie', description: 'Ton tableau de bord Vinted est bien connecté à Discord.', color: 0x22c55e }] }) })
+    .then(() => toast('Message de test envoyé dans Discord'))
+    .catch(() => toast('Erreur — vérifie l\'URL du webhook'));
+});
+
+const _fNotif = $('#settings-form-notif');
+if (_fNotif) _fNotif.addEventListener('submit', e => {
+  e.preventDefault();
+  _lss('vd-alerte-marge', $('#set-alerte-marge').checked ? '1' : '0');
+  _lss('vd-alerte-min', $('#set-alerte-min').value);
+  toast('Alertes enregistrées');
+});
+
+const _fSyncR = $('#settings-form-sync-remind');
+if (_fSyncR) _fSyncR.addEventListener('submit', e => {
+  e.preventDefault();
+  _lss('vd-rappel-sync', $('#set-rappel-sync').checked ? '1' : '0');
+  _lss('vd-rappel-h', $('#set-rappel-h').value);
+  toast('Rappel de synchro enregistré');
+});
+
+const _fBackup = $('#settings-form-backup');
+if (_fBackup) _fBackup.addEventListener('submit', e => {
+  e.preventDefault();
+  _lss('vd-backup-count', $('#set-backup-count').value);
+  toast('Nombre de sauvegardes enregistré');
 });
 function _refreshBuyerStatus() {
   const st = $('#set-buyer-status'); if (!st) return;
@@ -3866,6 +3993,9 @@ $('#paste-import').addEventListener('click', () => {
     toast(`Synchro ${res.account} : ${plural(res.sales, 'nouvelle vente', 'nouvelles ventes')}, ${plural(res.listings, 'nouvelle annonce', 'nouvelles annonces')}`);
   } catch (err) { toast(err instanceof SyntaxError ? 'Ce texte ne ressemble pas à des données de synchro.' : err.message); }
 });
+
+const _openCalc = $('#open-calc');
+if (_openCalc) _openCalc.addEventListener('click', () => quickCalcModal());
 
 const ro = new ResizeObserver(entries => {
   for (const en of entries) {

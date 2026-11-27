@@ -138,6 +138,12 @@ a{color:var(--lavender)}
 .gbar{width:150px;height:6px;border-radius:99px;background:var(--track);overflow:hidden}
 .gbar span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--bar-green),var(--green))}
 @media (max-width:700px){.goal{margin-left:0;width:100%}.gbar{flex:1;min-width:80px}}
+.btn-calc{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:8px;border:1px solid var(--line-2);background:var(--bg-2);color:var(--muted);cursor:pointer}
+.btn-calc:hover{background:var(--bg-3);color:var(--text-3)}
+/* ---------- calc rapide ---------- */
+.calc-result{display:grid;grid-template-columns:1fr;gap:6px;margin:12px 0 4px;padding:14px;border-radius:12px;background:var(--bg-2);border:1px solid var(--line)}
+.calc-row{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--text-2)}
+.calc-row b{color:var(--text-3);font-weight:600;font-size:16px}
 
 /* ---------- accueil vide ---------- */
 .banner{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;margin-top:18px;padding:18px 20px;border:1px dashed var(--line-2);border-radius:14px;background:color-mix(in srgb, var(--bg-2) 60%, transparent)}
@@ -472,15 +478,35 @@ a{color:var(--lavender)}
 .snipe-loading{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:56px 0;color:var(--muted);font-size:13px}
 .snipe-spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,0.12);border-top-color:var(--accent);animation:snipe-spin .7s linear infinite}
 @keyframes snipe-spin{to{transform:rotate(360deg)}}
-.theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:9px}
-.theme-sw{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line-2);background:var(--swbg);color:var(--swtext,#e8e8e8);font:500 13px var(--font);cursor:pointer;transition:border-color .15s,transform .12s}
-.theme-sw:hover{transform:translateY(-1px);border-color:var(--glass-b)}
-.theme-sw .theme-dot{width:16px;height:16px;border-radius:50%;background:var(--sw);box-shadow:0 0 0 2px rgba(128,128,128,0.25);flex:none}
-.theme-sw.active{border-color:var(--sw);box-shadow:0 0 0 1px var(--sw)}
-.chart-grid{display:flex;flex-wrap:wrap;gap:8px}
-.chart-sw{padding:8px 14px;border-radius:9px;border:1.5px solid var(--line-2);background:var(--tab-on);color:var(--text-2);font:500 13px var(--font);cursor:pointer;transition:border-color .15s,color .15s}
-.chart-sw:hover{color:var(--text);border-color:var(--glass-b)}
-.chart-sw.active{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.theme-sw{display:flex;flex-direction:column;gap:0;padding:0;border-radius:12px;border:2px solid var(--line-2);background:transparent;cursor:pointer;transition:border-color .18s,transform .14s,box-shadow .18s;overflow:hidden;text-align:left}
+.theme-sw:hover{transform:translateY(-2px);border-color:var(--glass-b)}
+.theme-sw.active{border-color:var(--sw);box-shadow:0 0 0 2px var(--sw)}
+.theme-sw-label{font:500 12.5px var(--font);color:var(--text-2);padding:7px 10px 9px;display:flex;align-items:center;gap:6px}
+.theme-sw.active .theme-sw-label{color:var(--text)}
+.theme-sw-check{width:14px;height:14px;border-radius:50%;background:var(--sw);display:none;align-items:center;justify-content:center;flex-shrink:0}
+.theme-sw.active .theme-sw-check{display:flex}
+.theme-sw-check::after{content:'';width:5px;height:5px;border-radius:50%;background:#fff}
+.tp{border-radius:8px 8px 0 0;overflow:hidden;background:var(--swbg)}
+.tp-chrome{display:flex;align-items:center;gap:3px;padding:5px 7px;background:color-mix(in srgb,var(--swbg) 55%,#000 45%)}
+.tp-d{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.tp-bar{flex:1;height:6px;border-radius:3px;background:rgba(128,128,128,.2);margin-left:3px}
+.tp-body{padding:7px;display:flex;gap:5px}
+.tp-nav{width:26px;height:52px;border-radius:3px;background:rgba(128,128,128,.18);flex-shrink:0}
+.tp-content{flex:1;display:flex;flex-direction:column;gap:4px;padding-top:1px}
+.tp-line{height:4px;border-radius:2px;background:rgba(128,128,128,.18)}
+.tp-line.a{background:var(--sw);opacity:.75;width:45%}
+.tp-line.w70{width:70%}
+.tp-line.w50{width:50%}
+.tp-line.w85{width:85%}
+.chart-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.chart-sw{display:flex;flex-direction:column;align-items:center;gap:0;padding:0;border-radius:11px;border:2px solid var(--line-2);background:var(--bg-2);cursor:pointer;transition:border-color .15s,transform .14s;overflow:hidden}
+.chart-sw:hover{transform:translateY(-2px);border-color:var(--glass-b)}
+.chart-sw.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.chart-sw-preview{width:100%;padding:10px 10px 6px;background:var(--bg-2)}
+.chart-sw-preview svg{width:100%;height:48px;display:block}
+.chart-sw-label{font:500 12px var(--font);color:var(--text-2);padding:5px 0 8px;text-align:center;width:100%}
+.chart-sw.active .chart-sw-label{color:var(--accent)}
 .reg-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px;border-bottom:1px solid var(--line);padding-bottom:10px}
 .reg-tab{appearance:none;border:1px solid transparent;background:transparent;color:var(--text-2);font:500 13.5px var(--font);padding:7px 14px;border-radius:9px;cursor:pointer;transition:background .15s,color .15s}
 .reg-tab:hover{color:var(--text);background:var(--bg-hover)}
@@ -606,8 +632,9 @@ a{color:var(--lavender)}
 .live-legend span{display:flex;align-items:center;gap:6px}
 .live-legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
 @media(max-width:860px){.live-wrap{grid-template-columns:1fr}.live-globe-wrap{order:-1}}
-.finder-wrap{max-width:960px;margin:0 auto;padding:60px 0;position:relative;z-index:1;width:100%}
-section[data-view="finder"]{position:relative;overflow:hidden;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+.finder-wrap{max-width:960px;margin:0 auto;padding:0;position:relative;z-index:1;width:100%}
+.finder-center{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:60px 0 80px}
+section[data-view="finder"]{position:relative;overflow:hidden;min-height:100vh}
 section[data-view="finder"]::before{content:'';position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.04) 1px,transparent 1px);background-size:4rem 4rem;pointer-events:none;z-index:0;mask-image:linear-gradient(to right,transparent,black 12%,black 88%,transparent)}
 html[data-theme="light"] section[data-view="finder"]::before,html[data-theme="light-red"] section[data-view="finder"]::before{background-image:linear-gradient(to right,rgba(0,0,0,.06) 1px,transparent 1px),linear-gradient(to bottom,rgba(0,0,0,.06) 1px,transparent 1px)}
 section[data-view="finder"]::after{content:'';position:absolute;inset:0;background:linear-gradient(to right,var(--bg) 0%,transparent 14%,transparent 86%,var(--bg) 100%);pointer-events:none;z-index:0}
@@ -813,6 +840,7 @@ html[data-theme="light"] .fh-chip:hover,html[data-theme="light-red"] .fh-chip:ho
       <span class="tn" id="w-dispo"></span>
       <span class="tn" id="w-wait"></span>
       <div class="goal" id="goal"></div>
+      <button class="btn-calc" type="button" id="open-calc" title="Calculateur rapide (C)">Calculateur</button>
     </section>
 
     <main class="grid">
@@ -1267,6 +1295,7 @@ html[data-theme="light"] .fh-chip:hover,html[data-theme="light-red"] .fh-chip:ho
     <div class="reg-tabs" id="reg-tabs">
       <button class="reg-tab active" type="button" data-reg-tab="apparence">Apparence</button>
       <button class="reg-tab" type="button" data-reg-tab="calculs">Calculs</button>
+      <button class="reg-tab" type="button" data-reg-tab="notifications">Notifications</button>
       <button class="reg-tab" type="button" data-reg-tab="compte">Compte</button>
       <button class="reg-tab" type="button" data-reg-tab="ia">IA</button>
       <button class="reg-tab" type="button" data-reg-tab="donnees">Données</button>
@@ -1276,20 +1305,80 @@ html[data-theme="light"] .fh-chip:hover,html[data-theme="light-red"] .fh-chip:ho
         <h3>Apparence</h3>
         <p>Thème global de l'interface.</p>
         <div class="theme-grid" id="theme-grid">
-          <button class="theme-sw" type="button" data-theme-set="dark" style="--sw:#e8e8e8;--swbg:#060606"><span class="theme-dot"></span>Sombre</button>
-          <button class="theme-sw" type="button" data-theme-set="dark-blue" style="--sw:#60a5fa;--swbg:#05070d"><span class="theme-dot"></span>Sombre bleu</button>
-          <button class="theme-sw" type="button" data-theme-set="dark-red" style="--sw:#f87171;--swbg:#0c0505"><span class="theme-dot"></span>Sombre rouge</button>
-          <button class="theme-sw" type="button" data-theme-set="dark-green" style="--sw:#2dd4bf;--swbg:#04090a"><span class="theme-dot"></span>Sombre vert</button>
-          <button class="theme-sw" type="button" data-theme-set="dark-purple" style="--sw:#a78bfa;--swbg:#09060e"><span class="theme-dot"></span>Sombre violet</button>
-          <button class="theme-sw" type="button" data-theme-set="light" style="--sw:#2563eb;--swbg:#f5f6f8;--swtext:#14161a"><span class="theme-dot"></span>Clair</button>
-          <button class="theme-sw" type="button" data-theme-set="light-red" style="--sw:#dc2626;--swbg:#faf5f5;--swtext:#14161a"><span class="theme-dot"></span>Clair rouge</button>
+          <button class="theme-sw" type="button" data-theme-set="dark" style="--sw:#e8e8e8;--swbg:#060606">
+            <div class="tp"><div class="tp-chrome"><div class="tp-d" style="background:#ff5f56"></div><div class="tp-d" style="background:#ffbd2e"></div><div class="tp-d" style="background:#27c93f"></div><div class="tp-bar"></div></div><div class="tp-body"><div class="tp-nav"></div><div class="tp-content"><div class="tp-line a"></div><div class="tp-line w70"></div><div class="tp-line w50"></div><div class="tp-line w85"></div></div></div></div>
+            <span class="theme-sw-label"><span class="theme-sw-check"></span>Sombre</span>
+          </button>
+          <button class="theme-sw" type="button" data-theme-set="dark-blue" style="--sw:#60a5fa;--swbg:#05070d">
+            <div class="tp"><div class="tp-chrome"><div class="tp-d" style="background:#ff5f56"></div><div class="tp-d" style="background:#ffbd2e"></div><div class="tp-d" style="background:#27c93f"></div><div class="tp-bar"></div></div><div class="tp-body"><div class="tp-nav"></div><div class="tp-content"><div class="tp-line a"></div><div class="tp-line w70"></div><div class="tp-line w50"></div><div class="tp-line w85"></div></div></div></div>
+            <span class="theme-sw-label"><span class="theme-sw-check"></span>Sombre bleu</span>
+          </button>
+          <button class="theme-sw" type="button" data-theme-set="dark-red" style="--sw:#f87171;--swbg:#0c0505">
+            <div class="tp"><div class="tp-chrome"><div class="tp-d" style="background:#ff5f56"></div><div class="tp-d" style="background:#ffbd2e"></div><div class="tp-d" style="background:#27c93f"></div><div class="tp-bar"></div></div><div class="tp-body"><div class="tp-nav"></div><div class="tp-content"><div class="tp-line a"></div><div class="tp-line w70"></div><div class="tp-line w50"></div><div class="tp-line w85"></div></div></div></div>
+            <span class="theme-sw-label"><span class="theme-sw-check"></span>Sombre rouge</span>
+          </button>
+          <button class="theme-sw" type="button" data-theme-set="dark-green" style="--sw:#2dd4bf;--swbg:#04090a">
+            <div class="tp"><div class="tp-chrome"><div class="tp-d" style="background:#ff5f56"></div><div class="tp-d" style="background:#ffbd2e"></div><div class="tp-d" style="background:#27c93f"></div><div class="tp-bar"></div></div><div class="tp-body"><div class="tp-nav"></div><div class="tp-content"><div class="tp-line a"></div><div class="tp-line w70"></div><div class="tp-line w50"></div><div class="tp-line w85"></div></div></div></div>
+            <span class="theme-sw-label"><span class="theme-sw-check"></span>Sombre vert</span>
+          </button>
+          <button class="theme-sw" type="button" data-theme-set="dark-purple" style="--sw:#a78bfa;--swbg:#09060e">
+            <div class="tp"><div class="tp-chrome"><div class="tp-d" style="background:#ff5f56"></div><div class="tp-d" style="background:#ffbd2e"></div><div class="tp-d" style="background:#27c93f"></div><div class="tp-bar"></div></div><div class="tp-body"><div class="tp-nav"></div><div class="tp-content"><div class="tp-line a"></div><div class="tp-line w70"></div><div class="tp-line w50"></div><div class="tp-line w85"></div></div></div></div>
+            <span class="theme-sw-label"><span class="theme-sw-check"></span>Sombre violet</span>
+          </button>
+          <button class="theme-sw" type="button" data-theme-set="light" style="--sw:#2563eb;--swbg:#f5f6f8">
+            <div class="tp"><div class="tp-chrome" style="background:color-mix(in srgb,#f5f6f8 70%,#000 30%)"><div class="tp-d" style="background:#ff5f56"></div><div class="tp-d" style="background:#ffbd2e"></div><div class="tp-d" style="background:#27c93f"></div><div class="tp-bar" style="background:rgba(0,0,0,.15)"></div></div><div class="tp-body"><div class="tp-nav" style="background:rgba(0,0,0,.1)"></div><div class="tp-content"><div class="tp-line a"></div><div class="tp-line w70" style="background:rgba(0,0,0,.12)"></div><div class="tp-line w50" style="background:rgba(0,0,0,.12)"></div><div class="tp-line w85" style="background:rgba(0,0,0,.12)"></div></div></div></div>
+            <span class="theme-sw-label" style="color:var(--text-2)"><span class="theme-sw-check"></span>Clair</span>
+          </button>
+          <button class="theme-sw" type="button" data-theme-set="light-red" style="--sw:#dc2626;--swbg:#faf5f5">
+            <div class="tp"><div class="tp-chrome" style="background:color-mix(in srgb,#faf5f5 70%,#000 30%)"><div class="tp-d" style="background:#ff5f56"></div><div class="tp-d" style="background:#ffbd2e"></div><div class="tp-d" style="background:#27c93f"></div><div class="tp-bar" style="background:rgba(0,0,0,.15)"></div></div><div class="tp-body"><div class="tp-nav" style="background:rgba(0,0,0,.1)"></div><div class="tp-content"><div class="tp-line a"></div><div class="tp-line w70" style="background:rgba(0,0,0,.12)"></div><div class="tp-line w50" style="background:rgba(0,0,0,.12)"></div><div class="tp-line w85" style="background:rgba(0,0,0,.12)"></div></div></div></div>
+            <span class="theme-sw-label" style="color:var(--text-2)"><span class="theme-sw-check"></span>Clair rouge</span>
+          </button>
         </div>
         <p style="margin-top:6px">Style des graphiques du tableau de bord.</p>
         <div class="chart-grid" id="chart-style-grid">
-          <button class="chart-sw" type="button" data-chart-set="gradient">Dégradé</button>
-          <button class="chart-sw" type="button" data-chart-set="line">Ligne</button>
-          <button class="chart-sw" type="button" data-chart-set="smooth">Courbe</button>
-          <button class="chart-sw" type="button" data-chart-set="bars">Barres</button>
+          <button class="chart-sw" type="button" data-chart-set="gradient">
+            <div class="chart-sw-preview">
+              <svg viewBox="0 0 80 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs><linearGradient id="cg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.5"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.03"/></linearGradient></defs>
+                <polyline points="2,38 16,28 30,32 44,18 58,22 78,8" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <polygon points="2,38 16,28 30,32 44,18 58,22 78,8 78,46 2,46" fill="url(#cg1)"/>
+              </svg>
+            </div>
+            <span class="chart-sw-label">Dégradé</span>
+          </button>
+          <button class="chart-sw" type="button" data-chart-set="line">
+            <div class="chart-sw-preview">
+              <svg viewBox="0 0 80 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <polyline points="2,38 16,28 30,32 44,18 58,22 78,8" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="2" cy="38" r="2.5" fill="var(--accent)"/>
+                <circle cx="44" cy="18" r="2.5" fill="var(--accent)"/>
+                <circle cx="78" cy="8" r="2.5" fill="var(--accent)"/>
+              </svg>
+            </div>
+            <span class="chart-sw-label">Ligne</span>
+          </button>
+          <button class="chart-sw" type="button" data-chart-set="smooth">
+            <div class="chart-sw-preview">
+              <svg viewBox="0 0 80 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs><linearGradient id="cg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.35"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.03"/></linearGradient></defs>
+                <path d="M2,38 C10,34 14,24 22,26 C30,28 36,34 44,18 C52,6 62,20 78,8" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+                <path d="M2,38 C10,34 14,24 22,26 C30,28 36,34 44,18 C52,6 62,20 78,8 L78,46 L2,46 Z" fill="url(#cg2)"/>
+              </svg>
+            </div>
+            <span class="chart-sw-label">Courbe</span>
+          </button>
+          <button class="chart-sw" type="button" data-chart-set="bars">
+            <div class="chart-sw-preview">
+              <svg viewBox="0 0 80 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="4" y="28" width="10" height="18" rx="2" fill="var(--accent)" opacity="0.5"/>
+                <rect x="18" y="20" width="10" height="26" rx="2" fill="var(--accent)" opacity="0.65"/>
+                <rect x="32" y="30" width="10" height="16" rx="2" fill="var(--accent)" opacity="0.5"/>
+                <rect x="46" y="10" width="10" height="36" rx="2" fill="var(--accent)"/>
+                <rect x="60" y="18" width="10" height="28" rx="2" fill="var(--accent)" opacity="0.75"/>
+              </svg>
+            </div>
+            <span class="chart-sw-label">Barres</span>
+          </button>
         </div>
       </div>
       <div class="panel-box" data-reg-cat="calculs">
@@ -1297,6 +1386,51 @@ html[data-theme="light"] .fh-chip:hover,html[data-theme="light-red"] .fh-chip:ho
         <form class="form" id="settings-form">
           <label>Objectif de CA mensuel (€)<input type="number" min="0" step="1" name="goal" id="set-goal"><span class="hint">0 = pas d'objectif</span></label>
           <label>Coût d'achat par défaut (% du prix)<input type="number" min="0" max="100" step="0.1" name="defaultCostPct" id="set-cost"><span class="hint">Utilisé pour les ventes sans coût renseigné</span></label>
+          <label>Frais Vinted par défaut (% du prix de vente)<input type="number" min="0" max="30" step="0.1" name="fraisVinted" id="set-frais"><span class="hint">Déduits du bénéfice si aucun frais saisi (défaut : 5 %)</span></label>
+          <label>Frais fixes Vinted (€ par vente)<input type="number" min="0" max="10" step="0.01" name="fraisFixed" id="set-frais-fixed"><span class="hint">S'ajoutent au % — Vinted prend souvent 0,70 € fixe par transaction</span></label>
+          <label>Marge minimale cible (%)<input type="number" min="0" max="100" step="1" name="margeCible" id="set-marge"><span class="hint">Alerte visuelle si une vente est en dessous</span></label>
+          <div class="full"><button class="btn primary" type="submit">Enregistrer</button></div>
+        </form>
+      </div>
+      <div class="panel-box" data-reg-cat="calculs">
+        <h3>Devise &amp; affichage</h3>
+        <form class="form" id="settings-form-display">
+          <label>Devise
+            <select name="devise" id="set-devise">
+              <option value="€">€ — Euro</option>
+              <option value="£">£ — Livre sterling</option>
+              <option value="$">$ — Dollar</option>
+              <option value="CHF">CHF — Franc suisse</option>
+            </select>
+          </label>
+          <label>Format de date
+            <select name="dateFormat" id="set-datefmt">
+              <option value="dmy">JJ/MM/AAAA</option>
+              <option value="mdy">MM/JJ/AAAA</option>
+              <option value="ymd">AAAA-MM-JJ</option>
+            </select>
+          </label>
+          <label>Période par défaut du tableau de bord
+            <select name="periodDefault" id="set-period-default">
+              <option value="today">Aujourd'hui</option>
+              <option value="yesterday">Hier</option>
+              <option value="7d">7 jours</option>
+              <option value="30d">30 jours</option>
+              <option value="month">Ce mois</option>
+              <option value="all">Tout</option>
+            </select>
+          </label>
+          <label>Statut par défaut d'une nouvelle annonce
+            <select name="listingDefaultStatus" id="set-listing-default-status">
+              <option value="sourcing">À sourcer</option>
+              <option value="draft">Prête à publier</option>
+              <option value="online">En ligne</option>
+            </select>
+          </label>
+          <label style="flex-direction:row;align-items:center;gap:10px;cursor:pointer">
+            <input type="checkbox" name="arrondi" id="set-arrondi" style="width:16px;height:16px;accent-color:var(--accent)">
+            <span>Afficher les montants arrondis (sans décimales)</span>
+          </label>
           <div class="full"><button class="btn primary" type="submit">Enregistrer</button></div>
         </form>
       </div>
@@ -1348,6 +1482,41 @@ html[data-theme="light"] .fh-chip:hover,html[data-theme="light-red"] .fh-chip:ho
           </div>
         </form>
       </div>
+      <div class="panel-box" data-reg-cat="notifications">
+        <h3>Alertes de marge</h3>
+        <p>Reçois une alerte visuelle dans le tableau de bord si une vente dépasse le seuil critique.</p>
+        <form class="form" id="settings-form-notif">
+          <label style="flex-direction:row;align-items:center;gap:10px;cursor:pointer">
+            <input type="checkbox" name="alerteMarge" id="set-alerte-marge" style="width:16px;height:16px;accent-color:var(--accent)">
+            <span>Activer l'alerte si marge &lt; seuil</span>
+          </label>
+          <label>Seuil de marge critique (%)<input type="number" min="0" max="100" step="1" name="alerteMargeMin" id="set-alerte-min" value="20"><span class="hint">Ventes en dessous surlignées en rouge</span></label>
+          <div class="full"><button class="btn primary" type="submit">Enregistrer</button></div>
+        </form>
+      </div>
+      <div class="panel-box" data-reg-cat="notifications">
+        <h3>Webhook Discord</h3>
+        <p>Envoie un message dans un salon Discord à chaque nouvelle vente enregistrée.</p>
+        <form class="form" id="settings-form-discord">
+          <label class="full">URL du webhook Discord<input type="url" name="discordWebhook" id="set-discord-webhook" placeholder="https://discord.com/api/webhooks/…"><span class="hint">Crée un webhook dans Discord → Paramètres du salon → Intégrations → Webhooks</span></label>
+          <div class="full row">
+            <button class="btn primary" type="submit">Enregistrer</button>
+            <button class="btn" type="button" id="set-discord-test">Tester</button>
+          </div>
+        </form>
+      </div>
+      <div class="panel-box" data-reg-cat="notifications">
+        <h3>Rappel de synchronisation</h3>
+        <p>Rappel visuel si aucun compte n'a été synchronisé depuis X heures.</p>
+        <form class="form" id="settings-form-sync-remind">
+          <label style="flex-direction:row;align-items:center;gap:10px;cursor:pointer">
+            <input type="checkbox" name="rappelSync" id="set-rappel-sync" style="width:16px;height:16px;accent-color:var(--accent)">
+            <span>Activer le rappel de synchro</span>
+          </label>
+          <label>Délai avant rappel (heures)<input type="number" min="1" max="168" step="1" name="rappelSyncH" id="set-rappel-h" value="24"><span class="hint">Une bannière s'affiche si aucune synchro depuis ce délai</span></label>
+          <div class="full"><button class="btn primary" type="submit">Enregistrer</button></div>
+        </form>
+      </div>
       <div class="panel-box" data-reg-cat="ia">
         <h3>Intelligence artificielle</h3>
         <p>Sert à rédiger les annonces à partir de tes photos et à estimer les prix de revente. Choisis ton IA et colle ta clé API : elle reste sur ton ordinateur.</p>
@@ -1361,6 +1530,22 @@ html[data-theme="light"] .fh-chip:hover,html[data-theme="light-red"] .fh-chip:ho
           <label class="btn" for="backup-file">Restaurer une sauvegarde</label>
           <input id="backup-file" type="file" accept=".json,application/json" hidden>
         </div>
+      </div>
+      <div class="panel-box" data-reg-cat="donnees">
+        <h3>Export CSV</h3>
+        <p>Exporte tes ventes ou annonces au format CSV pour les importer dans Excel ou Google Sheets.</p>
+        <div class="row">
+          <button class="btn" type="button" id="export-csv-ventes">Exporter ventes (.csv)</button>
+          <button class="btn" type="button" id="export-csv-annonces">Exporter annonces (.csv)</button>
+        </div>
+      </div>
+      <div class="panel-box" data-reg-cat="donnees">
+        <h3>Sauvegardes automatiques</h3>
+        <p>Le serveur conserve les 30 dernières sauvegardes par défaut. Modifie ce nombre ici.</p>
+        <form class="form" id="settings-form-backup">
+          <label>Nombre de sauvegardes à conserver<input type="number" min="1" max="200" step="1" name="backupCount" id="set-backup-count" value="30"><span class="hint">Entre 1 et 200. Les plus anciennes sont supprimées automatiquement.</span></label>
+          <div class="full"><button class="btn primary" type="submit">Enregistrer</button></div>
+        </form>
       </div>
       <div class="panel-box" data-reg-cat="donnees">
         <h3>Tout effacer</h3>
@@ -1422,35 +1607,37 @@ html[data-theme="light"] .fh-chip:hover,html[data-theme="light-red"] .fh-chip:ho
           <div class="ff-dropdown" id="ff-cat-menu" hidden></div>
         </div>
       </div>
-      <div class="finder-hero">
-        <div class="finder-hero-badge">✦ Moteur de sourcing intelligent &amp; comparateur d'agents</div>
-        <h2>Finder</h2>
-        <p>Trouve les meilleurs fournisseurs pour n'importe quel article.</p>
-      </div>
-      <div class="finder-search-wrap">
-        <div class="finder-search-card">
-          <span class="finder-search-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></span>
-          <input type="text" id="finder-input" placeholder="Ex : jean vintage Levi's, sneakers Nike Air Max…" autocomplete="off">
-          <div class="finder-search-sep"></div>
-          <input type="file" id="finder-img-input" accept="image/*" style="display:none">
-          <button type="button" class="finder-cam-btn" id="finder-cam-btn" title="Recherche par image">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4"/><path d="M15 3h4a2 2 0 0 1 2 2v4"/><path d="M9 21H5a2 2 0 0 1-2-2v-4"/><path d="M15 21h4a2 2 0 0 0 2-2v-4"/><circle cx="12" cy="12" r="3.2"/></svg>
-          </button>
-          <button type="button" id="finder-btn">Rechercher →</button>
+      <div class="finder-center">
+        <div class="finder-hero">
+          <div class="finder-hero-badge">✦ Moteur de sourcing intelligent &amp; comparateur d'agents</div>
+          <h2>Finder</h2>
+          <p>Trouve les meilleurs fournisseurs pour n'importe quel article.</p>
         </div>
-      </div>
-      <div class="finder-below-search">
-        <div id="finder-history"></div>
-        <div class="finder-row-label" id="finder-tendances">
-          <span class="finder-row-tag">Tendances :</span>
-          <span class="finder-tendances-chip" data-tend="Nike Air Max 90">Nike Air Max 90</span>
-          <span class="finder-tendances-chip" data-tend="Jordan 1 Retro">Jordan 1 Retro</span>
-          <span class="finder-tendances-chip" data-tend="Levi's 501">Levi's 501</span>
-          <span class="finder-tendances-chip" data-tend="Carhartt WIP">Carhartt WIP</span>
-          <span class="finder-tendances-chip" data-tend="Stüssy Tee">Stüssy Tee</span>
-          <span class="finder-tendances-chip" data-tend="New Balance 574">New Balance 574</span>
-          <span class="finder-tendances-chip" data-tend="Supreme Hoodie">Supreme Hoodie</span>
-          <span class="finder-tendances-chip" data-tend="Arc'teryx">Arc'teryx</span>
+        <div class="finder-search-wrap">
+          <div class="finder-search-card">
+            <span class="finder-search-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></span>
+            <input type="text" id="finder-input" placeholder="Ex : jean vintage Levi's, sneakers Nike Air Max…" autocomplete="off">
+            <div class="finder-search-sep"></div>
+            <input type="file" id="finder-img-input" accept="image/*" style="display:none">
+            <button type="button" class="finder-cam-btn" id="finder-cam-btn" title="Recherche par image">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4"/><path d="M15 3h4a2 2 0 0 1 2 2v4"/><path d="M9 21H5a2 2 0 0 1-2-2v-4"/><path d="M15 21h4a2 2 0 0 0 2-2v-4"/><circle cx="12" cy="12" r="3.2"/></svg>
+            </button>
+            <button type="button" id="finder-btn">Rechercher →</button>
+          </div>
+        </div>
+        <div class="finder-below-search">
+          <div id="finder-history"></div>
+          <div class="finder-row-label" id="finder-tendances">
+            <span class="finder-row-tag">Tendances :</span>
+            <span class="finder-tendances-chip" data-tend="Nike Air Max 90">Nike Air Max 90</span>
+            <span class="finder-tendances-chip" data-tend="Jordan 1 Retro">Jordan 1 Retro</span>
+            <span class="finder-tendances-chip" data-tend="Levi's 501">Levi's 501</span>
+            <span class="finder-tendances-chip" data-tend="Carhartt WIP">Carhartt WIP</span>
+            <span class="finder-tendances-chip" data-tend="Stüssy Tee">Stüssy Tee</span>
+            <span class="finder-tendances-chip" data-tend="New Balance 574">New Balance 574</span>
+            <span class="finder-tendances-chip" data-tend="Supreme Hoodie">Supreme Hoodie</span>
+            <span class="finder-tendances-chip" data-tend="Arc'teryx">Arc'teryx</span>
+          </div>
         </div>
       </div>
       <div id="finder-results"></div>
