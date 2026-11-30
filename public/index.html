@@ -689,12 +689,16 @@ html[data-theme="light"] .finder-search-card,html[data-theme="light-red"] .finde
 .fp-agent-chip:hover{opacity:.85}
 .fp-agent-chip img{width:12px;height:12px;border-radius:2px;flex-shrink:0}
 .fp-sep{width:100%;height:1px;background:var(--line);margin:8px 0 4px}
-.ff-bar{padding:12px 0 4px;display:flex;gap:8px;margin:0 0 4px;justify-content:center;flex-wrap:wrap;max-width:640px;width:100%}
+.ff-bar{padding:16px 0 6px;display:flex;align-items:center;gap:8px;margin:0 0 4px;justify-content:center;flex-wrap:wrap;max-width:640px;width:100%}
 .ff-bar::-webkit-scrollbar{display:none}
+.ff-bar-label{display:flex;align-items:center;gap:5px;color:var(--muted);font:500 12.5px var(--font);white-space:nowrap;flex-shrink:0}
+.ff-bar-label svg{width:14px;height:14px;opacity:.7}
 .ff-pill-wrap{position:relative;flex-shrink:0}
-.ff-pill{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;border:1.5px solid var(--line-2);background:var(--bg-2);color:var(--text-2);font:600 13px var(--font);cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s;user-select:none}
-.ff-pill:hover{border-color:var(--accent);color:var(--accent)}
-.ff-pill.active{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.ff-pill{display:flex;align-items:center;gap:7px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line-2);background:var(--bg);color:var(--text-2);font:600 13px var(--font);cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s,box-shadow .15s;user-select:none;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.ff-pill:hover{border-color:#6366f1;color:#6366f1;box-shadow:0 2px 8px rgba(99,102,241,.14)}
+.ff-pill.active{border-color:#6366f1;color:#6366f1;background:color-mix(in srgb,#6366f1 8%,transparent)}
+html[data-theme="light"] .ff-pill,html[data-theme="light-red"] .ff-pill{background:#fff}
+.ff-pill-icon{width:15px;height:15px;flex-shrink:0}
 .ff-dropdown{position:absolute;top:calc(100% + 6px);left:0;min-width:180px;background:var(--bg);border:1px solid var(--line-2);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:50;padding:6px;display:flex;flex-direction:column;gap:2px}
 .ff-dd-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;border:none;background:transparent;color:var(--text-2);font:500 13px var(--font);cursor:pointer;text-align:left;transition:background .12s,color .12s;white-space:nowrap}
 .ff-dd-item:hover{background:var(--bg-3);color:var(--text)}
@@ -1598,8 +1602,9 @@ html[data-theme="light"] .fh-chip:hover,html[data-theme="light-red"] .fh-chip:ho
           </div>
         </div>
         <div class="ff-bar" id="finder-filters">
+          <span class="ff-bar-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>Filtres :</span>
           <div class="ff-pill-wrap">
-            <button class="ff-pill" id="ff-sort-btn" data-key="sort" data-val="pop">Popularité <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button class="ff-pill" id="ff-sort-btn" data-key="sort" data-val="pop"><svg class="ff-pill-icon" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4 4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/></svg>Popularité <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <div class="ff-dropdown" id="ff-sort-menu" hidden>
               <button class="ff-dd-item active" data-key="sort" data-val="pop">Popularité</button>
               <button class="ff-dd-item" data-key="sort" data-val="price-asc">Prix croissant</button>
@@ -1608,7 +1613,7 @@ html[data-theme="light"] .fh-chip:hover,html[data-theme="light-red"] .fh-chip:ho
             </div>
           </div>
           <div class="ff-pill-wrap">
-            <button class="ff-pill" id="ff-agent-btn" data-key="agent" data-val="">Agent <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button class="ff-pill" id="ff-agent-btn" data-key="agent" data-val=""><svg class="ff-pill-icon" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Agent <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <div class="ff-dropdown" id="ff-agent-menu" hidden>
               <button class="ff-dd-item active" data-key="agent" data-val="">Tous les agents</button>
               <button class="ff-dd-item" data-key="agent" data-val="Hipobuy" style="--ag:#6C63FF"><img src="https://www.google.com/s2/favicons?domain=hipobuy.com&sz=16" onerror="this.style.display='none'">Hipobuy</button>
@@ -1623,7 +1628,7 @@ html[data-theme="light"] .fh-chip:hover,html[data-theme="light-red"] .fh-chip:ho
             </div>
           </div>
           <div class="ff-pill-wrap">
-            <button class="ff-pill" id="ff-price-btn" data-key="price" data-val="">Prix max <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button class="ff-pill" id="ff-price-btn" data-key="price" data-val=""><svg class="ff-pill-icon" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>Prix max <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <div class="ff-dropdown" id="ff-price-menu" hidden>
               <button class="ff-dd-item active" data-key="price" data-val="">Tous les prix</button>
               <button class="ff-dd-item" data-key="price" data-val="10">≤ $10</button>
