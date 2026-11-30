@@ -1248,6 +1248,13 @@ const _CLOTHING_RE = {
   'sac':            /\bsac\b|\bbag\b|backpack|tote|sacoche/i,
   'accessoire':     /ceinture|bijou|chapeau|bonnet|casquette|lunette|montre/i,
   'maillot de foot':/maillot|jersey/i,
+  'console':        /console|playstation|\bps4\b|\bps5\b|\bxbox\b|nintendo|switch|gameboy/i,
+  'jeu vidéo':      /jeu vid|video game|\bgame\b|jeux? ps|jeux? xbox|jeux? switch|jeux? pc/i,
+  'téléphone':      /iphone|samsung|téléphone|smartphone|huawei|pixel|oneplus|oppo/i,
+  'informatique':   /laptop|macbook|ordinateur|pc portable|tablette|ipad|clavier|souris/i,
+  'électroménager': /aspirateur|cafetière|machine à laver|four|frigo|réfrigérateur|airfryer|robot/i,
+  'livre':          /\blivre\b|roman|manga|bd|bande dessinée|comics/i,
+  'sport':          /vélo|trottinette|raquette|haltère|skateboard|surf|snowboard/i,
 };
 
 const _CLOTHING_QUERIES = {
@@ -1263,6 +1270,13 @@ const _CLOTHING_QUERIES = {
   'sac':            ['sac', 'sacoche', 'bag'],
   'accessoire':     ['casquette', 'bonnet', 'ceinture'],
   'maillot de foot':['maillot', 'jersey'],
+  'console':        ['console', 'playstation', 'xbox', 'nintendo switch'],
+  'jeu vidéo':      ['jeu vidéo', 'jeux ps4', 'jeux xbox', 'jeux switch'],
+  'téléphone':      ['iphone', 'samsung', 'smartphone'],
+  'informatique':   ['ordinateur', 'laptop', 'macbook', 'tablette'],
+  'électroménager': ['aspirateur', 'cafetière', 'airfryer', 'robot cuisine'],
+  'livre':          ['livre', 'manga', 'roman', 'bande dessinée'],
+  'sport':          ['vélo', 'trottinette', 'skateboard'],
 };
 
 function renderSnipeFeed() {
