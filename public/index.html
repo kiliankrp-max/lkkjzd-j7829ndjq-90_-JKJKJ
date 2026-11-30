@@ -645,6 +645,13 @@ section[data-view="finder"]::after{content:'';position:absolute;inset:0;backgrou
 html[data-theme="light"] .finder-hero-badge,html[data-theme="light-red"] .finder-hero-badge{background:rgba(99,102,241,.08);border-color:rgba(99,102,241,.2);color:#4f46e5}
 .finder-hero h2{font-size:2.6rem;font-weight:900;background:linear-gradient(135deg,#6366f1 0%,#3b82f6 50%,#6366f1 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:0 0 10px;line-height:1.08;letter-spacing:-.03em}
 .finder-hero p{color:var(--muted);font-size:15px;margin:0}
+@keyframes finder-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.finder-entered .finder-hero-badge{animation:finder-rise .5s cubic-bezier(.22,.61,.36,1) both}
+.finder-entered .finder-hero h2{animation:finder-rise .52s cubic-bezier(.22,.61,.36,1) .07s both}
+.finder-entered .finder-hero p{animation:finder-rise .5s cubic-bezier(.22,.61,.36,1) .14s both}
+.finder-entered .ff-bar{animation:finder-rise .5s cubic-bezier(.22,.61,.36,1) .18s both}
+.finder-entered .finder-search-wrap{animation:finder-rise .52s cubic-bezier(.22,.61,.36,1) .22s both}
+.finder-entered .finder-below-search{animation:finder-rise .5s cubic-bezier(.22,.61,.36,1) .3s both}
 .finder-search-wrap{max-width:640px;margin:0 auto 20px;position:relative}
 .finder-search-card{display:flex;align-items:center;gap:0;background:var(--bg-2);border:1.5px solid var(--line-2);border-radius:18px;padding:7px 7px 7px 18px;transition:border-color .2s,box-shadow .2s}
 .finder-search-card:focus-within{border-color:#6366f1;box-shadow:0 0 0 4px rgba(99,102,241,.14)}

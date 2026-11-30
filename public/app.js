@@ -2237,6 +2237,8 @@ function renderFinder() {
   const btn = $('#finder-btn');
   const res = $('#finder-results');
   if (!inp || !btn || !res) return;
+  const sec = $('[data-view="finder"]');
+  if (sec) { sec.classList.remove('finder-entered'); requestAnimationFrame(() => requestAnimationFrame(() => sec.classList.add('finder-entered'))); }
 
   const tendancesDiv = $('#finder-tendances');
   if (tendancesDiv && !tendancesDiv._bound) {
