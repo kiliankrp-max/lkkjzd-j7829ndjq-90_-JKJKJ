@@ -709,6 +709,15 @@ html[data-theme="light"] .ff-dropdown,html[data-theme="light-red"] .ff-dropdown{
 .finder-below-search{max-width:640px;margin:0 auto 32px;display:flex;flex-direction:column;gap:10px}
 .finder-row-label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .finder-row-tag{font:600 12px var(--font);color:var(--muted);white-space:nowrap}
+.finder-ticker-wrap{width:100%;max-width:640px;overflow:hidden;position:relative}
+.finder-ticker-wrap::before,.finder-ticker-wrap::after{content:'';position:absolute;top:0;bottom:0;width:48px;z-index:2;pointer-events:none}
+.finder-ticker-wrap::before{left:0;background:linear-gradient(to right,var(--bg),transparent)}
+.finder-ticker-wrap::after{right:0;background:linear-gradient(to left,var(--bg),transparent)}
+.finder-ticker-row{display:flex;align-items:center;gap:8px;width:max-content}
+.finder-ticker-label{font:600 12px var(--font);color:var(--muted);white-space:nowrap;flex-shrink:0;padding-right:4px}
+@keyframes ticker-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.finder-ticker-row{animation:ticker-scroll 22s linear infinite}
+.finder-ticker-row:hover{animation-play-state:paused}
 .finder-tendances-chip{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:var(--bg-2);border:1px solid var(--line-2);font:500 12px var(--font);color:var(--text-2);cursor:pointer;transition:background .15s,color .15s,border-color .15s;user-select:none;white-space:nowrap}
 .finder-tendances-chip:hover{background:rgba(99,102,241,.12);border-color:rgba(99,102,241,.4);color:#a5b4fc}
 html[data-theme="light"] .finder-tendances-chip:hover,html[data-theme="light-red"] .finder-tendances-chip:hover{color:#4f46e5;background:rgba(99,102,241,.08);border-color:rgba(99,102,241,.3)}
@@ -1644,16 +1653,32 @@ html[data-theme="light"] .fh-chip:hover,html[data-theme="light-red"] .fh-chip:ho
         </div>
         <div class="finder-below-search">
           <div id="finder-history"></div>
-          <div class="finder-row-label" id="finder-tendances">
-            <span class="finder-row-tag">Tendances :</span>
-            <span class="finder-tendances-chip" data-tend="Nike Air Max 90">Nike Air Max 90</span>
-            <span class="finder-tendances-chip" data-tend="Jordan 1 Retro">Jordan 1 Retro</span>
-            <span class="finder-tendances-chip" data-tend="Levi's 501">Levi's 501</span>
-            <span class="finder-tendances-chip" data-tend="Carhartt WIP">Carhartt WIP</span>
-            <span class="finder-tendances-chip" data-tend="Stüssy Tee">Stüssy Tee</span>
-            <span class="finder-tendances-chip" data-tend="New Balance 574">New Balance 574</span>
-            <span class="finder-tendances-chip" data-tend="Supreme Hoodie">Supreme Hoodie</span>
-            <span class="finder-tendances-chip" data-tend="Arc'teryx">Arc'teryx</span>
+          <div class="finder-ticker-wrap" id="finder-tendances">
+            <div class="finder-ticker-row">
+              <span class="finder-ticker-label">🔥 Tendances :</span>
+              <span class="finder-tendances-chip" data-tend="Nike Air Max 90">Nike Air Max 90</span>
+              <span class="finder-tendances-chip" data-tend="Jordan 1 Retro">Jordan 1 Retro</span>
+              <span class="finder-tendances-chip" data-tend="Levi's 501">Levi's 501</span>
+              <span class="finder-tendances-chip" data-tend="Carhartt WIP">Carhartt WIP</span>
+              <span class="finder-tendances-chip" data-tend="Stüssy Tee">Stüssy Tee</span>
+              <span class="finder-tendances-chip" data-tend="New Balance 574">New Balance 574</span>
+              <span class="finder-tendances-chip" data-tend="Supreme Hoodie">Supreme Hoodie</span>
+              <span class="finder-tendances-chip" data-tend="Arc'teryx">Arc'teryx</span>
+              <span class="finder-tendances-chip" data-tend="Moncler Vest">Moncler Vest</span>
+              <span class="finder-tendances-chip" data-tend="Yeezy 350">Yeezy 350</span>
+              <!-- duplicate for seamless loop -->
+              <span class="finder-ticker-label" aria-hidden="true">🔥 Tendances :</span>
+              <span class="finder-tendances-chip" data-tend="Nike Air Max 90" aria-hidden="true">Nike Air Max 90</span>
+              <span class="finder-tendances-chip" data-tend="Jordan 1 Retro" aria-hidden="true">Jordan 1 Retro</span>
+              <span class="finder-tendances-chip" data-tend="Levi's 501" aria-hidden="true">Levi's 501</span>
+              <span class="finder-tendances-chip" data-tend="Carhartt WIP" aria-hidden="true">Carhartt WIP</span>
+              <span class="finder-tendances-chip" data-tend="Stüssy Tee" aria-hidden="true">Stüssy Tee</span>
+              <span class="finder-tendances-chip" data-tend="New Balance 574" aria-hidden="true">New Balance 574</span>
+              <span class="finder-tendances-chip" data-tend="Supreme Hoodie" aria-hidden="true">Supreme Hoodie</span>
+              <span class="finder-tendances-chip" data-tend="Arc'teryx" aria-hidden="true">Arc'teryx</span>
+              <span class="finder-tendances-chip" data-tend="Moncler Vest" aria-hidden="true">Moncler Vest</span>
+              <span class="finder-tendances-chip" data-tend="Yeezy 350" aria-hidden="true">Yeezy 350</span>
+            </div>
           </div>
         </div>
       </div>
