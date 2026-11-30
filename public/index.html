@@ -645,13 +645,17 @@ section[data-view="finder"]::after{content:'';position:absolute;inset:0;backgrou
 html[data-theme="light"] .finder-hero-badge,html[data-theme="light-red"] .finder-hero-badge{background:rgba(99,102,241,.08);border-color:rgba(99,102,241,.2);color:#4f46e5}
 .finder-hero h2{font-size:2.6rem;font-weight:900;background:linear-gradient(135deg,#6366f1 0%,#3b82f6 50%,#6366f1 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:0 0 10px;line-height:1.08;letter-spacing:-.03em}
 .finder-hero p{color:var(--muted);font-size:15px;margin:0}
-@keyframes finder-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
-.finder-entered .finder-hero-badge{animation:finder-rise .5s cubic-bezier(.22,.61,.36,1) both}
-.finder-entered .finder-hero h2{animation:finder-rise .52s cubic-bezier(.22,.61,.36,1) .07s both}
-.finder-entered .finder-hero p{animation:finder-rise .5s cubic-bezier(.22,.61,.36,1) .14s both}
-.finder-entered .ff-bar{animation:finder-rise .5s cubic-bezier(.22,.61,.36,1) .18s both}
-.finder-entered .finder-search-wrap{animation:finder-rise .52s cubic-bezier(.22,.61,.36,1) .22s both}
-.finder-entered .finder-below-search{animation:finder-rise .5s cubic-bezier(.22,.61,.36,1) .3s both}
+@keyframes finder-pop{from{opacity:0;transform:scale(.82) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes finder-blur-in{from{opacity:0;filter:blur(10px);transform:translateY(10px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
+@keyframes finder-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes finder-spring{from{opacity:0;transform:scale(.96) translateY(22px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes finder-slide-r{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:translateX(0)}}
+.finder-entered .finder-hero-badge{animation:finder-pop .45s cubic-bezier(.34,1.56,.64,1) both}
+.finder-entered .finder-hero h2{animation:finder-blur-in .6s cubic-bezier(.16,1,.3,1) .08s both}
+.finder-entered .finder-hero p{animation:finder-fade .5s ease .18s both}
+.finder-entered .finder-search-wrap{animation:finder-spring .55s cubic-bezier(.34,1.4,.64,1) .26s both}
+.finder-entered .ff-bar{animation:finder-slide-r .45s cubic-bezier(.22,.61,.36,1) .36s both}
+.finder-entered .finder-below-search{animation:finder-fade .5s ease .44s both}
 .finder-search-wrap{max-width:640px;margin:0 auto 20px;position:relative}
 .finder-search-card{display:flex;align-items:center;gap:0;background:var(--bg-2);border:1.5px solid var(--line-2);border-radius:18px;padding:7px 7px 7px 18px;transition:border-color .2s,box-shadow .2s}
 .finder-search-card:focus-within{border-color:#6366f1;box-shadow:0 0 0 4px rgba(99,102,241,.14)}
@@ -685,7 +689,7 @@ html[data-theme="light"] .finder-search-card,html[data-theme="light-red"] .finde
 .fp-agent-chip:hover{opacity:.85}
 .fp-agent-chip img{width:12px;height:12px;border-radius:2px;flex-shrink:0}
 .fp-sep{width:100%;height:1px;background:var(--line);margin:8px 0 4px}
-.ff-bar{padding:20px 0 8px;display:flex;gap:8px;margin:0 0 4px;justify-content:flex-start;flex-wrap:wrap}
+.ff-bar{padding:12px 0 4px;display:flex;gap:8px;margin:0 0 4px;justify-content:center;flex-wrap:wrap;max-width:640px;width:100%}
 .ff-bar::-webkit-scrollbar{display:none}
 .ff-pill-wrap{position:relative;flex-shrink:0}
 .ff-pill{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;border:1.5px solid var(--line-2);background:var(--bg-2);color:var(--text-2);font:600 13px var(--font);cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s;user-select:none}
@@ -1575,45 +1579,6 @@ html[data-theme="light"] .fh-chip:hover,html[data-theme="light-red"] .fh-chip:ho
     <div class="finder-halo-1"></div>
     <div class="finder-halo-2"></div>
     <div class="finder-wrap">
-      <div class="ff-bar" id="finder-filters">
-        <div class="ff-pill-wrap">
-          <button class="ff-pill" id="ff-sort-btn" data-key="sort" data-val="pop">Popularité <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <div class="ff-dropdown" id="ff-sort-menu" hidden>
-            <button class="ff-dd-item active" data-key="sort" data-val="pop">Popularité</button>
-            <button class="ff-dd-item" data-key="sort" data-val="price-asc">Prix croissant</button>
-            <button class="ff-dd-item" data-key="sort" data-val="price-desc">Prix décroissant</button>
-            <button class="ff-dd-item" data-key="sort" data-val="rating">Meilleures notes</button>
-          </div>
-        </div>
-        <div class="ff-pill-wrap">
-          <button class="ff-pill" id="ff-agent-btn" data-key="agent" data-val="">Agent <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <div class="ff-dropdown" id="ff-agent-menu" hidden>
-            <button class="ff-dd-item active" data-key="agent" data-val="">Tous les agents</button>
-            <button class="ff-dd-item" data-key="agent" data-val="Hipobuy" style="--ag:#6C63FF"><img src="https://www.google.com/s2/favicons?domain=hipobuy.com&sz=16" onerror="this.style.display='none'">Hipobuy</button>
-            <button class="ff-dd-item" data-key="agent" data-val="Litbuy" style="--ag:#3B82F6"><img src="https://www.google.com/s2/favicons?domain=litbuy.com&sz=16" onerror="this.style.display='none'">Litbuy</button>
-            <button class="ff-dd-item" data-key="agent" data-val="Kakobuy" style="--ag:#10B981"><img src="https://www.google.com/s2/favicons?domain=kakobuy.com&sz=16" onerror="this.style.display='none'">Kakobuy</button>
-            <button class="ff-dd-item" data-key="agent" data-val="USFans" style="--ag:#F59E0B"><img src="https://www.google.com/s2/favicons?domain=usfans.net&sz=16" onerror="this.style.display='none'">USFans</button>
-            <button class="ff-dd-item" data-key="agent" data-val="Oopbuy" style="--ag:#EF4444"><img src="https://www.google.com/s2/favicons?domain=oopbuy.com&sz=16" onerror="this.style.display='none'">Oopbuy</button>
-            <button class="ff-dd-item" data-key="agent" data-val="Boonbuy" style="--ag:#8B5CF6"><img src="https://www.google.com/s2/favicons?domain=boonbuy.com&sz=16" onerror="this.style.display='none'">Boonbuy</button>
-            <button class="ff-dd-item" data-key="agent" data-val="GTBuy" style="--ag:#0EA5E9"><img src="https://www.google.com/s2/favicons?domain=gtbuy.com&sz=16" onerror="this.style.display='none'">GTBuy</button>
-            <button class="ff-dd-item" data-key="agent" data-val="Mulebuy" style="--ag:#F97316"><img src="https://www.google.com/s2/favicons?domain=mulebuy.com&sz=16" onerror="this.style.display='none'">Mulebuy</button>
-            <button class="ff-dd-item" data-key="agent" data-val="Joyagoo" style="--ag:#EC4899"><img src="https://www.google.com/s2/favicons?domain=joyagoo.com&sz=16" onerror="this.style.display='none'">Joyagoo</button>
-          </div>
-        </div>
-        <div class="ff-pill-wrap">
-          <button class="ff-pill" id="ff-price-btn" data-key="price" data-val="">Prix max <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <div class="ff-dropdown" id="ff-price-menu" hidden>
-            <button class="ff-dd-item active" data-key="price" data-val="">Tous les prix</button>
-            <button class="ff-dd-item" data-key="price" data-val="10">≤ $10</button>
-            <button class="ff-dd-item" data-key="price" data-val="25">≤ $25</button>
-            <button class="ff-dd-item" data-key="price" data-val="50">≤ $50</button>
-          </div>
-        </div>
-        <div class="ff-pill-wrap" id="ff-cat-wrap" hidden>
-          <button class="ff-pill" id="ff-cat-btn" data-key="cat" data-val="">Catégorie <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <div class="ff-dropdown" id="ff-cat-menu" hidden></div>
-        </div>
-      </div>
       <div class="finder-center">
         <div class="finder-hero">
           <div class="finder-hero-badge">✦ Moteur de sourcing intelligent &amp; comparateur d'agents</div>
@@ -1630,6 +1595,45 @@ html[data-theme="light"] .fh-chip:hover,html[data-theme="light-red"] .fh-chip:ho
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4"/><path d="M15 3h4a2 2 0 0 1 2 2v4"/><path d="M9 21H5a2 2 0 0 1-2-2v-4"/><path d="M15 21h4a2 2 0 0 0 2-2v-4"/><circle cx="12" cy="12" r="3.2"/></svg>
             </button>
             <button type="button" id="finder-btn">Rechercher →</button>
+          </div>
+        </div>
+        <div class="ff-bar" id="finder-filters">
+          <div class="ff-pill-wrap">
+            <button class="ff-pill" id="ff-sort-btn" data-key="sort" data-val="pop">Popularité <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="ff-dropdown" id="ff-sort-menu" hidden>
+              <button class="ff-dd-item active" data-key="sort" data-val="pop">Popularité</button>
+              <button class="ff-dd-item" data-key="sort" data-val="price-asc">Prix croissant</button>
+              <button class="ff-dd-item" data-key="sort" data-val="price-desc">Prix décroissant</button>
+              <button class="ff-dd-item" data-key="sort" data-val="rating">Meilleures notes</button>
+            </div>
+          </div>
+          <div class="ff-pill-wrap">
+            <button class="ff-pill" id="ff-agent-btn" data-key="agent" data-val="">Agent <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="ff-dropdown" id="ff-agent-menu" hidden>
+              <button class="ff-dd-item active" data-key="agent" data-val="">Tous les agents</button>
+              <button class="ff-dd-item" data-key="agent" data-val="Hipobuy" style="--ag:#6C63FF"><img src="https://www.google.com/s2/favicons?domain=hipobuy.com&sz=16" onerror="this.style.display='none'">Hipobuy</button>
+              <button class="ff-dd-item" data-key="agent" data-val="Litbuy" style="--ag:#3B82F6"><img src="https://www.google.com/s2/favicons?domain=litbuy.com&sz=16" onerror="this.style.display='none'">Litbuy</button>
+              <button class="ff-dd-item" data-key="agent" data-val="Kakobuy" style="--ag:#10B981"><img src="https://www.google.com/s2/favicons?domain=kakobuy.com&sz=16" onerror="this.style.display='none'">Kakobuy</button>
+              <button class="ff-dd-item" data-key="agent" data-val="USFans" style="--ag:#F59E0B"><img src="https://www.google.com/s2/favicons?domain=usfans.net&sz=16" onerror="this.style.display='none'">USFans</button>
+              <button class="ff-dd-item" data-key="agent" data-val="Oopbuy" style="--ag:#EF4444"><img src="https://www.google.com/s2/favicons?domain=oopbuy.com&sz=16" onerror="this.style.display='none'">Oopbuy</button>
+              <button class="ff-dd-item" data-key="agent" data-val="Boonbuy" style="--ag:#8B5CF6"><img src="https://www.google.com/s2/favicons?domain=boonbuy.com&sz=16" onerror="this.style.display='none'">Boonbuy</button>
+              <button class="ff-dd-item" data-key="agent" data-val="GTBuy" style="--ag:#0EA5E9"><img src="https://www.google.com/s2/favicons?domain=gtbuy.com&sz=16" onerror="this.style.display='none'">GTBuy</button>
+              <button class="ff-dd-item" data-key="agent" data-val="Mulebuy" style="--ag:#F97316"><img src="https://www.google.com/s2/favicons?domain=mulebuy.com&sz=16" onerror="this.style.display='none'">Mulebuy</button>
+              <button class="ff-dd-item" data-key="agent" data-val="Joyagoo" style="--ag:#EC4899"><img src="https://www.google.com/s2/favicons?domain=joyagoo.com&sz=16" onerror="this.style.display='none'">Joyagoo</button>
+            </div>
+          </div>
+          <div class="ff-pill-wrap">
+            <button class="ff-pill" id="ff-price-btn" data-key="price" data-val="">Prix max <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="ff-dropdown" id="ff-price-menu" hidden>
+              <button class="ff-dd-item active" data-key="price" data-val="">Tous les prix</button>
+              <button class="ff-dd-item" data-key="price" data-val="10">≤ $10</button>
+              <button class="ff-dd-item" data-key="price" data-val="25">≤ $25</button>
+              <button class="ff-dd-item" data-key="price" data-val="50">≤ $50</button>
+            </div>
+          </div>
+          <div class="ff-pill-wrap" id="ff-cat-wrap" hidden>
+            <button class="ff-pill" id="ff-cat-btn" data-key="cat" data-val="">Catégorie <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="ff-dropdown" id="ff-cat-menu" hidden></div>
           </div>
         </div>
         <div class="finder-below-search">
