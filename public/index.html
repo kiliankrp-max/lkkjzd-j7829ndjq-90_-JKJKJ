@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tableau de bord Vinted</title>
+<title>Huntd</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -324,49 +324,8 @@ a{color:var(--lavender)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .set-grid{display:grid;gap:14px;max-width:900px;padding-block:10px}
 
-/* ---------- propositions ---------- */
-.prop-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;padding-block:14px}
-.prop-card{border:1px solid rgba(255,255,255,0.07);border-radius:16px;overflow:hidden;background:rgba(255,255,255,0.025);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s,opacity .2s,border-color .25s}
-.prop-card:not(.dismissed):hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.15)}
-.prop-card.dismissed{opacity:.35;pointer-events:none}
-.prop-card.generating{border-color:color-mix(in srgb,var(--purple) 55%,transparent)}
-.prop-card.ready{border-color:color-mix(in srgb,var(--green) 40%,transparent)}
-.prop-cover{width:100%;height:148px;object-fit:cover;background:var(--bg-2);display:block;border-bottom:1px solid var(--line)}
-.prop-cover-ph{width:100%;height:120px;background:var(--bg-2);display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--line)}
-.prop-cover-ph svg{width:44px;height:44px;opacity:.18}
-.prop-body{padding:14px 14px 12px;display:flex;flex-direction:column;gap:9px;flex:1}
-.prop-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.prop-title{margin:0;font-size:14px;font-weight:600;color:var(--text);line-height:1.4}
-.prop-reason{margin:0;color:var(--muted);font-size:12.5px;line-height:1.5}
-.prop-prices{display:flex;align-items:center;gap:8px;font-size:13px;padding:7px 10px;background:var(--bg);border-radius:9px;flex-wrap:wrap}
-.prop-buy{color:var(--muted)}.prop-sell{color:var(--green-2);font-weight:600}
-.prop-margin{margin-left:auto;color:var(--green-2);font-weight:700;font-size:13.5px}
-.prop-acts{display:flex;gap:8px;margin-top:auto;padding-top:4px}
-.prop-gen{color:var(--muted);font-size:12.5px;padding:4px 0;display:flex;align-items:center;gap:7px}
-.prop-scan-info{color:var(--muted);font-size:13px;padding-block:12px;display:flex;align-items:center;gap:10px}
 .spin{display:inline-block;animation:spin .75s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.chip-trend{--c:var(--lavender)}.chip-arb{--c:var(--amber)}.chip-ready{--c:var(--green-2)}.chip-src{--c:var(--blue-1)}.chip-sourcing{--c:var(--green)}
-.prop-source{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:4px;color:var(--faint)}.prop-source a{color:var(--accent);text-decoration:none}.prop-source a:hover{text-decoration:underline}
-.src-card{padding:0;border-color:color-mix(in srgb,var(--green) 25%,transparent)}
-.src-header{padding:14px 14px 10px;border-bottom:1px solid var(--line)}
-.src-icon{font-size:26px;line-height:1;margin-bottom:6px}
-.src-name{font-size:15px;font-weight:600;margin:0 0 4px}
-.src-desc{font-size:12.5px;color:var(--muted);margin:0 0 8px}
-.src-tags{display:flex;gap:5px;flex-wrap:wrap}
-.src-prices{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center}
-.src-price-box{display:flex;flex-direction:column;gap:1px}
-.src-price-label{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.04em}
-.src-price-value{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
-.src-price-value.buy{color:var(--red)}
-.src-price-value.sell{color:var(--green-2)}
-.src-margin-badge{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green-2);font-size:14px;font-weight:700;padding:5px 10px;border-radius:8px;text-align:center;white-space:nowrap}
-.src-footer{padding:10px 14px;display:flex;flex-direction:column;gap:8px}
-.src-tips{font-size:12px;color:var(--faint);font-style:italic;margin:0}
-.src-links{display:flex;gap:6px;flex-wrap:wrap}
-.src-link{font-size:12px;padding:4px 10px;border-radius:6px;border:1px solid var(--line);color:var(--accent);text-decoration:none;transition:background .15s;white-space:nowrap;background:transparent;cursor:pointer;font-family:inherit}
-.src-link:hover{background:var(--bg-2)}
-
 /* ---------- fenêtres ---------- */
 .modal{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:16px;padding-top:max(16px, env(safe-area-inset-top,0px));padding-bottom:max(16px, env(safe-area-inset-bottom,0px))}
 .modal .scrim{position:absolute;inset:0;background:var(--scrim)}
@@ -453,8 +412,10 @@ a{color:var(--lavender)}
 .snipe-card.deal-card{border-color:rgba(255,255,255,0.1)}
 .snipe-card.tier-fire{border-color:rgba(255,255,255,0.12)}
 .snipe-card.tier-hot{border-color:rgba(255,255,255,0.1)}
-.snipe-img{position:relative;width:100%;aspect-ratio:3/4;overflow:hidden;background:var(--bg-2)}
-.snipe-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.snipe-img{position:relative;width:100%;aspect-ratio:3/4;overflow:hidden;background:linear-gradient(90deg,var(--bg-2) 25%,var(--bg-3,rgba(255,255,255,.06)) 50%,var(--bg-2) 75%);background-size:300% 100%;animation:si-shimmer 1.6s linear infinite}
+@keyframes si-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.snipe-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s,opacity .22s;opacity:0}
+.snipe-img img.si-loaded{opacity:1}
 .snipe-card:hover .snipe-img img{transform:scale(1.05)}
 .snipe-new-dot{position:absolute;top:8px;left:8px;background:var(--green);color:#001a16;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.03em}
 .snipe-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
@@ -525,7 +486,12 @@ a{color:var(--lavender)}
 .vt-pill-wrap{position:relative}
 .vt-beta{position:absolute;top:-7px;right:-4px;z-index:2;background:var(--purple,#7c5cff);color:#fff;font-size:8.5px;font-weight:700;line-height:1;letter-spacing:.4px;text-transform:uppercase;padding:2px 5px;border-radius:7px;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .vt-panel{position:absolute;top:calc(100% + 6px);left:0;z-index:300;background:rgba(10,10,10,0.96);border:1px solid rgba(255,255,255,0.1);border-radius:16px;min-width:220px;box-shadow:0 16px 56px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,0.05) inset;backdrop-filter:blur(32px)}
-.vt-panel-list{display:flex;flex-direction:column;gap:1px;padding:6px;max-height:220px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.12) transparent}
+.vt-panel-list{display:flex;flex-direction:column;gap:1px;padding:6px;max-height:220px;overflow-y:scroll;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.18) transparent}
+.vt-panel-list::-webkit-scrollbar{width:5px}
+.vt-panel-list::-webkit-scrollbar-track{background:transparent}
+.vt-panel-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.18);border-radius:99px}
+html[data-theme="light"] .vt-panel-list::-webkit-scrollbar-thumb,html[data-theme="light-red"] .vt-panel-list::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.22)}
+html[data-theme="light"] .vt-panel-list,html[data-theme="light-red"] .vt-panel-list{scrollbar-color:rgba(0,0,0,0.22) transparent}
 .vt-panel-item{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:8px;background:none;border:none;color:var(--text-2);font-size:13.5px;cursor:pointer;text-align:left;transition:background .15s,color .15s;width:100%}
 .vt-panel-item:hover{background:var(--glass);color:var(--text)}
 .vt-panel-item.vt-active{color:var(--accent)}
@@ -633,18 +599,29 @@ a{color:var(--lavender)}
 .live-legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
 @media(max-width:860px){.live-wrap{grid-template-columns:1fr}.live-globe-wrap{order:-1}}
 .finder-wrap{max-width:960px;margin:0 auto;padding:0;position:relative;z-index:1;width:100%}
-.finder-center{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:60px 0 80px}
+.finder-center{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:28px 0 80px}
 section[data-view="finder"]{position:relative;overflow:hidden;min-height:100vh}
 section[data-view="finder"]::before{content:'';position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.04) 1px,transparent 1px);background-size:4rem 4rem;pointer-events:none;z-index:0;mask-image:linear-gradient(to right,transparent,black 12%,black 88%,transparent)}
 html[data-theme="light"] section[data-view="finder"]::before,html[data-theme="light-red"] section[data-view="finder"]::before{background-image:linear-gradient(to right,rgba(0,0,0,.06) 1px,transparent 1px),linear-gradient(to bottom,rgba(0,0,0,.06) 1px,transparent 1px)}
 section[data-view="finder"]::after{content:'';position:absolute;inset:0;background:linear-gradient(to right,var(--bg) 0%,transparent 14%,transparent 86%,var(--bg) 100%);pointer-events:none;z-index:0}
 .finder-halo-1{position:absolute;top:0;left:50%;transform:translateX(-50%);width:600px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(99,102,241,.2) 0%,transparent 70%);pointer-events:none;z-index:0}
 .finder-halo-2{position:absolute;bottom:0;right:0;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(96,165,250,.14) 0%,transparent 70%);pointer-events:none;z-index:0}
-.finder-hero{text-align:center;padding:52px 0 28px}
+.finder-hero{text-align:center;padding:20px 0 24px}
 .finder-hero-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 14px;border-radius:999px;background:rgba(99,102,241,.15);border:1px solid rgba(99,102,241,.3);color:#a5b4fc;font:600 11.5px var(--font);margin-bottom:16px;white-space:nowrap}
 html[data-theme="light"] .finder-hero-badge,html[data-theme="light-red"] .finder-hero-badge{background:rgba(99,102,241,.08);border-color:rgba(99,102,241,.2);color:#4f46e5}
 .finder-hero h2{font-size:2.6rem;font-weight:900;background:linear-gradient(135deg,#6366f1 0%,#3b82f6 50%,#6366f1 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:0 0 10px;line-height:1.08;letter-spacing:-.03em}
 .finder-hero p{color:var(--muted);font-size:15px;margin:0}
+@keyframes finder-pop{from{opacity:0;transform:scale(.82) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes finder-blur-in{from{opacity:0;filter:blur(10px);transform:translateY(10px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
+@keyframes finder-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes finder-spring{from{opacity:0;transform:scale(.96) translateY(22px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes finder-slide-r{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:translateX(0)}}
+.finder-entered .finder-hero-badge{animation:finder-pop .45s cubic-bezier(.34,1.56,.64,1) both}
+.finder-entered .finder-hero h2{animation:finder-blur-in .6s cubic-bezier(.16,1,.3,1) .08s both}
+.finder-entered .finder-hero p{animation:finder-fade .5s ease .18s both}
+.finder-entered .finder-search-wrap{animation:finder-spring .55s cubic-bezier(.34,1.4,.64,1) .26s both}
+.finder-entered .ff-bar{animation:finder-slide-r .45s cubic-bezier(.22,.61,.36,1) .36s both}
+.finder-entered .finder-below-search{animation:finder-fade .5s ease .44s both}
 .finder-search-wrap{max-width:640px;margin:0 auto 20px;position:relative}
 .finder-search-card{display:flex;align-items:center;gap:0;background:var(--bg-2);border:1.5px solid var(--line-2);border-radius:18px;padding:7px 7px 7px 18px;transition:border-color .2s,box-shadow .2s}
 .finder-search-card:focus-within{border-color:#6366f1;box-shadow:0 0 0 4px rgba(99,102,241,.14)}
@@ -678,9 +655,35 @@ html[data-theme="light"] .finder-search-card,html[data-theme="light-red"] .finde
 .fp-agent-chip:hover{opacity:.85}
 .fp-agent-chip img{width:12px;height:12px;border-radius:2px;flex-shrink:0}
 .fp-sep{width:100%;height:1px;background:var(--line);margin:8px 0 4px}
+.ff-bar{padding:16px 0 6px;display:flex;align-items:center;gap:8px;margin:0 0 4px;justify-content:center;flex-wrap:wrap;max-width:640px;width:100%;position:relative;z-index:20}
+.ff-bar::-webkit-scrollbar{display:none}
+.ff-bar-label{display:flex;align-items:center;gap:5px;color:var(--muted);font:500 12.5px var(--font);white-space:nowrap;flex-shrink:0}
+.ff-bar-label svg{width:14px;height:14px;opacity:.7}
+.ff-pill-wrap{position:relative;flex-shrink:0}
+.ff-pill{display:flex;align-items:center;gap:7px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line-2);background:var(--bg);color:var(--text-2);font:600 13px var(--font);cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s,box-shadow .15s;user-select:none;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.ff-pill:hover{border-color:#6366f1;color:#6366f1;box-shadow:0 2px 8px rgba(99,102,241,.14)}
+.ff-pill.active{border-color:#6366f1;color:#6366f1;background:color-mix(in srgb,#6366f1 8%,transparent)}
+html[data-theme="light"] .ff-pill,html[data-theme="light-red"] .ff-pill{background:#fff}
+.ff-pill-icon{width:15px;height:15px;flex-shrink:0}
+.ff-dropdown{position:absolute;top:calc(100% + 6px);left:0;min-width:180px;background:var(--bg);border:1px solid var(--line-2);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.28);z-index:200;padding:6px;display:flex;flex-direction:column;gap:2px}
+html[data-theme="light"] .ff-dropdown,html[data-theme="light-red"] .ff-dropdown{background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.12)}
+.ff-dd-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;border:none;background:transparent;color:var(--text-2);font:500 13px var(--font);cursor:pointer;text-align:left;transition:background .12s,color .12s;white-space:nowrap}
+.ff-dd-item:hover{background:var(--bg-3);color:var(--text)}
+.ff-dd-item[style*="--ag"]:hover{background:color-mix(in srgb,var(--ag) 14%,transparent);color:var(--ag)}
+.ff-dd-item.active{color:var(--accent);font-weight:700}
+.ff-dd-item img{width:16px;height:16px;border-radius:3px;flex-shrink:0}
 .finder-below-search{max-width:640px;margin:0 auto 32px;display:flex;flex-direction:column;gap:10px}
 .finder-row-label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .finder-row-tag{font:600 12px var(--font);color:var(--muted);white-space:nowrap}
+.finder-ticker-wrap{width:100%;max-width:640px;overflow:hidden;position:relative}
+.finder-ticker-wrap::before,.finder-ticker-wrap::after{content:'';position:absolute;top:0;bottom:0;width:48px;z-index:2;pointer-events:none}
+.finder-ticker-wrap::before{left:0;background:linear-gradient(to right,var(--bg),transparent)}
+.finder-ticker-wrap::after{right:0;background:linear-gradient(to left,var(--bg),transparent)}
+.finder-ticker-row{display:flex;align-items:center;gap:8px;width:max-content}
+.finder-ticker-label{font:600 12px var(--font);color:var(--muted);white-space:nowrap;flex-shrink:0;padding-right:4px}
+@keyframes ticker-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.finder-ticker-row{animation:ticker-scroll 22s linear infinite}
+.finder-ticker-row:hover{animation-play-state:paused}
 .finder-tendances-chip{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:var(--bg-2);border:1px solid var(--line-2);font:500 12px var(--font);color:var(--text-2);cursor:pointer;transition:background .15s,color .15s,border-color .15s;user-select:none;white-space:nowrap}
 .finder-tendances-chip:hover{background:rgba(99,102,241,.12);border-color:rgba(99,102,241,.4);color:#a5b4fc}
 html[data-theme="light"] .finder-tendances-chip:hover,html[data-theme="light-red"] .finder-tendances-chip:hover{color:#4f46e5;background:rgba(99,102,241,.08);border-color:rgba(99,102,241,.3)}
@@ -771,161 +774,146 @@ html[data-theme="light"] .fh-chip:hover,html[data-theme="light-red"] .fh-chip:ho
 .fp-grid.lv .fp-cover{width:90px;min-width:90px;height:90px;aspect-ratio:unset;flex-shrink:0}
 .fp-grid.lv .fp-body{padding:10px 14px;flex:1}
 .fp-grid.lv .fp-agents-grid{display:none}
-
-/* ── page transitions ── */
-@keyframes pgIn{
-  0%{opacity:0;transform:translateY(32px) scale(.95);filter:blur(8px)}
-  55%{filter:blur(0)}
-  100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
-}
-@keyframes pgOut{
-  0%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
-  100%{opacity:0;transform:translateY(-20px) scale(.96);filter:blur(5px)}
-}
-[data-view].pg-in{animation:pgIn 390ms cubic-bezier(.22,.68,0,1.15) both}
-[data-view].pg-out{animation:pgOut 210ms cubic-bezier(.4,0,1,1) both;pointer-events:none}
-
-/* ── finder layout + glow overrides ── */
-section[data-view="finder"]::before{
-  background-size:3.2rem 3.2rem;
-  mask-image:radial-gradient(ellipse 90% 65% at 50% 38%, black 15%, rgba(0,0,0,.55) 50%, transparent 82%);
-}
-.finder-halo-1{
-  top:calc(50% - 390px);
-  left:calc(50% - 700px);
-  width:1400px;
-  height:780px;
-  border-radius:0;
-  background:
-    radial-gradient(ellipse 36% 42% at 50% 50%, rgba(99,102,241,.52) 0%, transparent 50%),
-    radial-gradient(ellipse 60% 65% at 54% 46%, rgba(59,130,246,.3) 0%, transparent 60%),
-    radial-gradient(ellipse 50% 55% at 44% 55%, rgba(139,92,246,.24) 0%, transparent 58%),
-    radial-gradient(ellipse 26% 24% at 52% 48%, rgba(236,72,153,.15) 0%, transparent 46%),
-    radial-gradient(ellipse 85% 85% at 50% 50%, rgba(99,102,241,.08) 0%, transparent 80%);
-  filter:blur(1.5px);
-  animation:haloBreath 8s ease-in-out infinite;
-}
-.finder-halo-2{
-  top:auto;
-  bottom:-80px;
-  right:auto;
-  left:-60px;
-  width:480px;
-  height:480px;
-  border-radius:0;
-  background:
-    radial-gradient(ellipse 58% 58% at 42% 42%, rgba(96,165,250,.22) 0%, transparent 60%),
-    radial-gradient(ellipse 38% 38% at 60% 60%, rgba(99,102,241,.16) 0%, transparent 55%);
-  animation:haloBreath2 11s ease-in-out infinite;
-}
-@keyframes haloBreath{
-  0%,100%{transform:scale(1);opacity:1}
-  40%{transform:scale(1.055);opacity:.86}
-  70%{transform:scale(.965);opacity:.94}
-}
-@keyframes haloBreath2{
-  0%,100%{transform:scale(1) translate(0,0);opacity:1}
-  50%{transform:scale(1.12) translate(-10px,-7px);opacity:.7}
-}
-.finder-center{
-  min-height:calc(100vh - 56px);
-  justify-content:center;
-  padding:0 0 140px;
-}
-/* ── finder page entry ── */
-.finder-hero-badge{
-  animation:fadeUp 480ms cubic-bezier(.22,.68,0,1.2) both 60ms;
-}
-.finder-hero h2{
-  animation:slideLeft 520ms cubic-bezier(.22,.68,0,1.2) both 140ms;
-}
-.finder-hero p{
-  animation:fadeUp 440ms ease both 240ms;
-}
-.finder-search-wrap{
-  animation:fadeUp 480ms cubic-bezier(.22,.68,0,1.2) both 340ms;
-}
-.finder-search-card{
-  transition:border-color .2s,box-shadow .2s,transform .3s cubic-bezier(.22,.68,0,1.2);
-}
-.finder-search-card:focus-within{
-  transform:scale(1.012);
-}
-.finder-row-label,.finder-tendances{
-  animation:fadeUp 440ms ease both 480ms;
-}
-.finder-history{
-  animation:fadeUp 400ms ease both 540ms;
-}
-/* ── finder rich animations ── */
-@keyframes cardIn{
-  0%{opacity:0;transform:translateY(48px) scale(.88);filter:blur(6px)}
-  55%{filter:blur(0)}
-  100%{opacity:1;transform:translateY(0) scale(1)}
-}
-@keyframes slideLeft{
-  from{opacity:0;transform:translateX(-28px)}
-  to{opacity:1;transform:translateX(0)}
-}
-@keyframes fadeUp{
-  from{opacity:0;transform:translateY(12px)}
-  to{opacity:1;transform:translateY(0)}
-}
-@keyframes coverReveal{
-  from{opacity:0;transform:scale(1.08)}
-  to{opacity:1;transform:scale(1)}
-}
-@keyframes starsFill{
-  from{clip-path:inset(0 100% 0 0)}
-  to{clip-path:inset(0 0% 0 0)}
-}
-@keyframes pricePop{
-  0%{transform:scale(.7);opacity:0}
-  70%{transform:scale(1.08)}
-  100%{transform:scale(1);opacity:1}
-}
-.fp-grid .fp-card{
-  animation:cardIn 560ms cubic-bezier(.22,.68,0,1.2) both;
-  animation-delay:calc(var(--i,0)*70ms);
-}
-.fp-grid .fp-cover-photo{
-  animation:coverReveal 700ms ease both;
-  animation-delay:calc(var(--i,0)*70ms + 120ms);
-}
-.fp-grid .fp-name{
-  animation:slideLeft 420ms cubic-bezier(.22,.68,0,1.2) both;
-  animation-delay:calc(var(--i,0)*70ms + 180ms);
-}
-.fp-grid .fp-price-row{
-  animation:pricePop 500ms cubic-bezier(.34,1.56,.64,1) both;
-  animation-delay:calc(var(--i,0)*70ms + 260ms);
-}
-.fp-grid .fp-stars{
-  animation:fadeUp 380ms ease both;
-  animation-delay:calc(var(--i,0)*70ms + 320ms);
-}
-.fp-grid .fp-stars span{
-  display:inline-block;
-  animation:starsFill 600ms ease-out both;
-  animation-delay:calc(var(--i,0)*70ms + 380ms);
-}
-.fp-grid .fp-voir-row{
-  animation:fadeUp 380ms ease both;
-  animation-delay:calc(var(--i,0)*70ms + 380ms);
-}
-.fp-grid .fp-agents-grid{
-  animation:fadeUp 380ms ease both;
-  animation-delay:calc(var(--i,0)*70ms + 440ms);
-}
-.finder-query-label{
-  animation:slideLeft 500ms cubic-bezier(.22,.68,0,1.2) both;
-}
-.fp-view-row{
-  animation:slideLeft 500ms cubic-bezier(.22,.68,0,1.2) both 80ms;
-}
-/* hover lift */
-.fp-card{transition:transform 220ms cubic-bezier(.22,.68,0,1.2),box-shadow 220ms ease}
-.fp-card:hover{transform:translateY(-6px) scale(1.015);box-shadow:0 20px 48px rgba(0,0,0,.45)}
+/* --- iOS toggle --- */
+.tog{position:relative;display:inline-flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+.tog-inp{position:absolute;left:0;top:0;opacity:0;width:40px;height:24px;cursor:pointer;margin:0;z-index:1}
+.tog-track{position:relative;width:40px;height:24px;border-radius:999px;background:#ccc;transition:background .22s;flex:none;box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
+.tog-track::after{content:'';position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.28);transition:transform .22s}
+.tog:has(.tog-inp:checked) .tog-track{background:#22c55e}
+.tog:has(.tog-inp:checked) .tog-track::after{transform:translateX(16px)}
+.tog-red:has(.tog-inp:checked) .tog-track{background:#dc2626}
+.tog-lbl{font-size:10.5px;font-weight:600;color:var(--muted);min-width:50px;transition:color .2s}
+.tog:has(.tog-inp:checked) .tog-lbl{color:#22c55e}
+.tog-red:has(.tog-inp:checked) .tog-lbl{color:#f87171}
+.tog-lbl::before{content:'Désactivé'}
+.tog:has(.tog-inp:checked) .tog-lbl::before{content:'Activé'}
+/* dashboard enter animations */
+@keyframes dash-fade-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes dash-spring{from{opacity:0;transform:scale(.97) translateY(16px)}to{opacity:1;transform:none}}
+[data-view="dashboard"].dash-entered .bar{animation:dash-fade-up .4s cubic-bezier(.16,1,.3,1) both}
+[data-view="dashboard"].dash-entered #kpis{animation:dash-spring .5s cubic-bezier(.34,1.4,.64,1) .08s both}
+/* logo light mode: keep black */
+html[data-theme="light"] .mark img,html[data-theme="light-red"] .mark img{filter:none}
+/* tab selected: light mode override */
+html[data-theme="light"] .tab[aria-selected="true"],html[data-theme="light-red"] .tab[aria-selected="true"]{color:var(--text-3);border-color:var(--accent)}
+/* setting panel accent when active */
+.full:has(.tog-inp:checked){border-color:#22c55e !important;background:rgba(34,197,94,.04);}
+.full:has(.tog-red .tog-inp:checked){border-color:#dc2626 !important;background:rgba(220,38,38,.04);}
+/* apparition au scroll : --p (0 → 1) suit la position du bloc dans l'écran */
+.sr{transform-origin:50% 100%}
+.chart .ln-a{stroke-dashoffset:calc(1 - var(--q,1))}
+.chart .ar-a{opacity:clamp(0,calc(var(--q,1) * 2 - .9),1)}
+.chart .ba{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(clamp(0,calc(var(--q,1) * 1.8 - var(--k) * .8),1))}
+.chart .pt{transform-box:fill-box;transform-origin:center;transform:scale(clamp(0,calc((var(--q,1) * 1.15 - var(--k)) * 8),1));opacity:clamp(0,calc((var(--q,1) * 1.15 - var(--k)) * 8),1)}
+.chart .gl,.chart .gl0{transform-box:fill-box;transform-origin:left;transform:scaleX(clamp(0,calc(var(--p,1) * 2.2 - .4),1))}
+.chart .ax{opacity:clamp(0,calc(var(--p,1) * 2.5 - 1),1)}
+.chart .vl,.chart .avg,.chart .al{opacity:clamp(0,calc((var(--q,1) - .8) * 5),1)}
+.scroll-prog{position:fixed;left:0;top:0;right:0;height:2px;z-index:1000;transform-origin:0 50%;transform:scaleX(0);will-change:transform;background:linear-gradient(90deg,transparent,var(--accent));box-shadow:0 0 12px var(--accent);pointer-events:none}
+/* logo */
+.brand-logo{height:26px;width:auto;display:block;transition:transform .3s cubic-bezier(.34,1.56,.64,1),filter .3s}
+.brand:hover .brand-logo{transform:translateX(3px) skewX(-6deg);filter:drop-shadow(0 0 10px var(--glow))}
+html[data-theme="light"] .brand-logo,html[data-theme="light-red"] .brand-logo{filter:brightness(0)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ===================== Réglages : nouveau design ===================== */
+[data-view="reglages"]{--r-ring:color-mix(in srgb,var(--accent) 26%,transparent);--r-soft:color-mix(in srgb,var(--accent) 11%,transparent);max-width:980px}
+.reg-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:26px 18px}
+.reg-head-l{display:grid;gap:3px}
+.reg-eyebrow{display:inline-flex;align-items:center;gap:7px;font:700 11.5px var(--font);letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+.reg-eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.reg-head h2{margin:0;font-size:28px;font-weight:750;letter-spacing:-.025em}
+.reg-head p{margin:0;color:var(--text-2);font-size:14px}
+.reg-status{display:inline-flex;align-items:center;gap:6px;font:500 12.5px var(--font);color:var(--muted);padding:6px 12px;border-radius:999px;border:1px solid var(--line-2);background:var(--bg-2);transition:color .25s,background .25s,border-color .25s}
+.reg-status svg{width:13px;height:13px;opacity:0;transform:scale(.4);transition:opacity .25s,transform .35s cubic-bezier(.34,1.56,.64,1)}
+.reg-status.ok{color:var(--accent);border-color:var(--r-ring);background:var(--r-soft)}
+.reg-status.ok svg{opacity:1;transform:none}
+.reg-status.err{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}
+.reg-tabs-wrap{border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto;scrollbar-width:none}
+.reg-tabs-wrap::-webkit-scrollbar{display:none}
+[data-view="reglages"] .reg-tabs{position:relative;display:flex;flex-wrap:nowrap;gap:6px;margin:0;padding:0 0 12px;border:0;min-width:max-content}
+[data-view="reglages"] .reg-tab{position:relative;z-index:1;display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;font:550 13.5px var(--font);transition:color .2s,background .2s}
+.reg-tab svg{width:15px;height:15px;opacity:.75;flex:none;transition:opacity .2s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+.reg-tab:hover svg{transform:scale(1.12)}
+[data-view="reglages"] .reg-tab.active{color:var(--accent);background:var(--r-soft);font-weight:600}
+.reg-tab.active svg{opacity:1}
+.reg-tabs.has-ink .reg-tab.active{background:transparent}
+.reg-ink{position:absolute;left:0;top:0;height:calc(100% - 12px);width:0;border-radius:10px;background:var(--r-soft);border:1px solid var(--r-ring);opacity:0;pointer-events:none;transition:transform .42s cubic-bezier(.34,1.25,.64,1),width .42s cubic-bezier(.34,1.25,.64,1),opacity .2s}
+.reg-tabs.has-ink .reg-ink{opacity:1}
+.reg-tabs.ink-still .reg-ink{transition:none}
+[data-view="reglages"] .set-grid{max-width:none;gap:16px;padding-block:0 40px}
+[data-view="reglages"] .panel-box{max-width:none;margin:0;padding:24px 26px;gap:14px;border-radius:18px;border-color:var(--line-2);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 1px 3px rgba(0,0,0,.05),0 10px 30px -14px rgba(0,0,0,.28)}
+[data-view="reglages"] .panel-box > h3{font-size:16.5px;font-weight:680;letter-spacing:-.015em}
+[data-view="reglages"] .panel-box > p{margin-top:-8px}
+.panel-box.reg-in{animation:reg-in .5s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0) * 60ms)}
+@keyframes reg-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.reg-sec-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.reg-sec-h h3{margin:0;font-size:16.5px;font-weight:680;letter-spacing:-.015em}
+.reg-sec-h p{margin:3px 0 0!important}
+.reg-badge{font:600 12px var(--font);color:var(--accent);background:var(--r-soft);padding:3px 10px;border-radius:999px;white-space:nowrap;transition:color .25s,background .25s}
+.reg-badge:empty{display:none}
+.reg-sep{height:1px;background:var(--line);margin:10px -26px 4px}
+/* cartes thème */
+[data-view="reglages"] .theme-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+[data-view="reglages"] .theme-sw{border:1.5px solid var(--line-2);border-radius:14px;transition:transform .2s cubic-bezier(.34,1.56,.64,1),border-color .2s,box-shadow .2s}
+[data-view="reglages"] .theme-sw:hover{transform:translateY(-3px);box-shadow:0 10px 22px -10px rgba(0,0,0,.35)}
+[data-view="reglages"] .theme-sw:active{transform:translateY(-1px) scale(.98)}
+[data-view="reglages"] .theme-sw.active{border-color:var(--sw);box-shadow:0 0 0 3px color-mix(in srgb,var(--sw) 28%,transparent)}
+[data-view="reglages"] .tp{border-radius:0}
+[data-view="reglages"] .tp-body{padding:9px;min-height:62px}
+[data-view="reglages"] .theme-sw-label{padding:10px 12px;font:550 13px var(--font);gap:8px;border-top:1px solid var(--line)}
+[data-view="reglages"] .theme-sw-check{display:inline-flex;width:15px;height:15px;background:transparent;border:1.5px solid var(--line-2);transition:background .2s,border-color .2s}
+[data-view="reglages"] .theme-sw-check::after{transform:scale(0);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+[data-view="reglages"] .theme-sw.active .theme-sw-check{background:var(--sw);border-color:var(--sw)}
+[data-view="reglages"] .theme-sw.active .theme-sw-check::after{transform:scale(1)}
+/* cartes graphique */
+[data-view="reglages"] .chart-grid{gap:14px}
+[data-view="reglages"] .chart-sw{border:1.5px solid var(--line-2);border-radius:14px;transition:transform .2s cubic-bezier(.34,1.56,.64,1),border-color .2s,box-shadow .2s}
+[data-view="reglages"] .chart-sw:hover{transform:translateY(-3px);border-color:var(--glass-b);box-shadow:0 10px 22px -10px rgba(0,0,0,.35)}
+[data-view="reglages"] .chart-sw.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--r-ring)}
+[data-view="reglages"] .chart-sw-preview{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+[data-view="reglages"] .chart-sw-label{padding:10px 0;font:550 13px var(--font)}
+[data-view="reglages"] .chart-sw.active .chart-sw-label{color:var(--accent);font-weight:650}
+.reg-preview{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:4px;padding:16px 18px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line)}
+.reg-preview > div:first-child{display:grid;gap:2px}
+.reg-preview-k{font:600 11.5px var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.reg-preview-v{font:700 16px var(--font);letter-spacing:-.01em}
+.reg-spark{width:200px;height:48px}
+.reg-spark svg{width:100%;height:100%;overflow:visible}
+.reg-spark polyline,.reg-spark path[stroke]{stroke-dasharray:220;stroke-dashoffset:220;animation:reg-draw .9s cubic-bezier(.45,0,.2,1) forwards}
+.reg-spark polygon,.reg-spark path:not([stroke]){opacity:0;animation:reg-fade .6s ease .45s forwards}
+.reg-spark circle{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:reg-pop .45s cubic-bezier(.34,1.56,.64,1) forwards}
+.reg-spark circle:nth-of-type(2){animation-delay:.35s}.reg-spark circle:nth-of-type(3){animation-delay:.7s}
+.reg-spark rect{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);animation:reg-grow .6s cubic-bezier(.22,1,.36,1) forwards}
+.reg-spark rect:nth-of-type(2){animation-delay:.07s}.reg-spark rect:nth-of-type(3){animation-delay:.14s}.reg-spark rect:nth-of-type(4){animation-delay:.21s}.reg-spark rect:nth-of-type(5){animation-delay:.28s}
+@keyframes reg-draw{to{stroke-dashoffset:0}}
+@keyframes reg-fade{to{opacity:1}}
+@keyframes reg-pop{to{transform:scale(1)}}
+@keyframes reg-grow{to{transform:scaleY(1)}}
+/* lignes de réglage (texte à gauche, interrupteur à droite) */
+.reg-row,[data-view="reglages"] .form > label:has(> .tog){display:flex!important;flex-direction:row-reverse!important;align-items:center;justify-content:space-between;gap:20px;padding:12px 0;cursor:pointer;color:var(--text);font-size:14px}
+[data-view="reglages"] .form > label:has(> .tog){grid-column:1/-1;border-bottom:1px solid var(--line)}
+.reg-row{flex-direction:row!important}
+.reg-row-i{display:grid;gap:2px}
+.reg-row-i b{font-weight:600;font-size:14px}
+.reg-row-i small{font-size:13px;color:var(--text-2)}
+[data-view="reglages"] .tog-track{width:42px;height:24px;transition:background .25s}
+[data-view="reglages"] .tog-track::after{width:18px;height:18px;top:3px;left:3px;transition:transform .32s cubic-bezier(.34,1.56,.64,1)}
+[data-view="reglages"] .tog:has(.tog-inp:checked) .tog-track::after{transform:translateX(18px)}
+[data-view="reglages"] .tog:not(.tog-red):has(.tog-inp:checked) .tog-track{background:var(--accent)}
+[data-view="reglages"] .tog:not(.tog-red):has(.tog-inp:checked) .tog-lbl{color:var(--accent)}
+[data-view="reglages"] .tog-inp{width:42px}
+[data-view="reglages"] .full:has(.tog-inp:checked){border-color:var(--r-ring)!important;background:var(--r-soft)}
+[data-view="reglages"] .full:has(.tog-red .tog-inp:checked){border-color:#dc2626!important;background:rgba(220,38,38,.05)}
+/* champs */
+[data-view="reglages"] .form{gap:14px 16px}
+[data-view="reglages"] .form input,[data-view="reglages"] .form select{transition:border-color .18s,box-shadow .18s,background .18s;padding:9px 12px}
+[data-view="reglages"] .form input:hover,[data-view="reglages"] .form select:hover{border-color:var(--glass-b)}
+[data-view="reglages"] .form input:focus,[data-view="reglages"] .form select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--r-ring)}
+[data-view="reglages"] .btn{transition:transform .15s,background .18s,box-shadow .18s,border-color .18s}
+[data-view="reglages"] .btn:active{transform:scale(.97)}
+@media (max-width:780px){[data-view="reglages"] .theme-grid,[data-view="reglages"] .chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.reg-head{align-items:flex-start}[data-view="reglages"] .form{grid-template-columns:1fr}}
+@media (max-width:480px){[data-view="reglages"] .panel-box{padding:20px 18px}.reg-sep{margin-inline:-18px}.reg-spark{width:100%}}
+@media (prefers-reduced-motion:reduce){.panel-box.reg-in,.reg-spark *{animation:none!important;opacity:1!important;transform:none!important;stroke-dashoffset:0!important}.reg-ink{transition:none}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.35s;animation-timing-function:cubic-bezier(.4,0,.2,1)}
 </style>
 <script>try{var _t=localStorage.getItem('vd-theme');if(_t&&_t!=='dark')document.documentElement.setAttribute('data-theme',_t);}catch(e){}</script>
 </head>
@@ -934,11 +922,12 @@ section[data-view="finder"]::before{
   <div class="orb orb-1"></div>
   <div class="orb orb-2"></div>
 </div>
+<div class="scroll-prog" aria-hidden="true"></div>
 <div class="app">
   <header class="top">
     <div class="brand">
-      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#f0f0f0" stroke-width="2.4" stroke-linecap="round"><path d="M5 19V12M10 19V6M15 19v-9M20 19v-4"/></svg></span>
-      <h1>Vinted</h1>
+      <img class="brand-logo" src="logo-wordmark.png" alt="" aria-hidden="true">
+      <h1 class="sr-only">Huntd</h1>
     </div>
     <nav class="nav" aria-label="Pages">
       <a href="#" data-page="dashboard">Tableau de bord</a>
@@ -947,7 +936,6 @@ section[data-view="finder"]::before{
       <a href="#annonces" data-page="annonces">Annonces</a>
       <a href="#snipe" data-page="snipe">Snipe</a>
       <a href="#finder" data-page="finder">Finder</a>
-      <a href="#propositions" data-page="propositions">Propositions</a>
       <a href="#comptes" data-page="comptes">Comptes</a>
       <a href="#reglages" data-page="reglages">Réglages</a>
     </nav>
@@ -1216,6 +1204,14 @@ section[data-view="finder"]::before{
               <button class="vt-panel-item" data-sf-clothing="chaussures">Chaussures</button>
               <button class="vt-panel-item" data-sf-clothing="sac">Sac</button>
               <button class="vt-panel-item" data-sf-clothing="accessoire">Accessoire</button>
+              <div style="width:100%;height:1px;background:var(--line);margin:4px 0"></div>
+              <button class="vt-panel-item" data-sf-clothing="console">Console</button>
+              <button class="vt-panel-item" data-sf-clothing="jeu vidéo">Jeu vidéo</button>
+              <button class="vt-panel-item" data-sf-clothing="téléphone">Téléphone</button>
+              <button class="vt-panel-item" data-sf-clothing="informatique">Informatique</button>
+              <button class="vt-panel-item" data-sf-clothing="électroménager">Électroménager</button>
+              <button class="vt-panel-item" data-sf-clothing="livre">Livre / BD</button>
+              <button class="vt-panel-item" data-sf-clothing="sport">Sport</button>
             </div>
           </div>
         </div>
@@ -1365,6 +1361,9 @@ section[data-view="finder"]::before{
       <button class="snipe-tab" data-snipe-tab="activity">
         Activité
       </button>
+      <button class="snipe-tab" data-snipe-tab="history">
+        Historique
+      </button>
       <button class="btn ghost" type="button" id="snipe-clear-feed" style="font-size:12px;margin-left:auto;display:none">Vider</button>
       <button class="btn ghost" type="button" id="snipe-clear-favs" style="font-size:12px;margin-left:auto;display:none">Vider</button>
     </div>
@@ -1380,31 +1379,13 @@ section[data-view="finder"]::before{
     <div id="snipe-activity-pane" hidden>
       <div id="snipe-activity-content"></div>
     </div>
+
+    <div id="snipe-history-pane" hidden>
+      <div id="snipe-history-content"></div>
+    </div>
   </section>
 
   <!-- ===================== PROPOSITIONS ===================== -->
-  <section data-view="propositions" hidden>
-    <div class="page-h">
-      <div>
-        <h2>Idées de revente</h2>
-        <p>Opportunités IA détectées sur Vinted + catalogue d'articles à sourcer.</p>
-      </div>
-      <div class="acts">
-        <button class="btn primary" id="prop-scan-btn" type="button" data-scan-type="both">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          Scanner
-        </button>
-      </div>
-    </div>
-    <div id="prop-scan-info" hidden></div>
-    <div class="bar" style="border-top:1px solid var(--line)">
-      <div class="tabs" role="tablist" id="prop-tabs">
-        <button class="tab" role="tab" data-pt="all" type="button">Opportunités IA</button>
-        <button class="tab" role="tab" data-pt="sourcing" type="button">Catalogue</button>
-      </div>
-    </div>
-    <div class="prop-list" id="prop-list"></div>
-  </section>
 
   <!-- ===================== COMPTES ===================== -->
   <section data-view="comptes" hidden>
@@ -1434,19 +1415,30 @@ section[data-view="finder"]::before{
 
   <!-- ===================== RÉGLAGES ===================== -->
   <section data-view="reglages" hidden>
-    <div class="page-h"><div><h2>Réglages</h2><p id="store-info"></p></div></div>
-    <div class="reg-tabs" id="reg-tabs">
-      <button class="reg-tab active" type="button" data-reg-tab="apparence">Apparence</button>
-      <button class="reg-tab" type="button" data-reg-tab="calculs">Calculs</button>
-      <button class="reg-tab" type="button" data-reg-tab="notifications">Notifications</button>
-      <button class="reg-tab" type="button" data-reg-tab="compte">Compte</button>
-      <button class="reg-tab" type="button" data-reg-tab="ia">IA</button>
-      <button class="reg-tab" type="button" data-reg-tab="donnees">Données</button>
-    </div>
+    <header class="reg-head">
+      <div class="reg-head-l">
+        <span class="reg-eyebrow"><i></i>Huntd Workspace</span>
+        <h2>Réglages</h2>
+        <p id="store-info"></p>
+      </div>
+      <span class="reg-status" id="reg-status" role="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span id="reg-status-txt">Enregistré</span></span>
+    </header>
+    <div class="reg-tabs-wrap"><div class="reg-tabs" id="reg-tabs" role="tablist" aria-label="Catégories de réglages">
+      <button class="reg-tab active" type="button" data-reg-tab="apparence"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>Apparence</span></button>
+      <button class="reg-tab" type="button" data-reg-tab="calculs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/></svg><span>Calculs</span></button>
+      <button class="reg-tab" type="button" data-reg-tab="notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>Notifications</span></button>
+      <button class="reg-tab" type="button" data-reg-tab="compte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Compte</span></button>
+      <button class="reg-tab" type="button" data-reg-tab="ia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg><span>IA</span></button>
+      <button class="reg-tab" type="button" data-reg-tab="snipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></svg><span>Snipe & Auto</span></button>
+      <span class="reg-ink" aria-hidden="true"></span>
+      <button class="reg-tab" type="button" data-reg-tab="donnees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg><span>Données</span></button>
+    </div></div>
     <div class="set-grid">
       <div class="panel-box" data-reg-cat="apparence">
-        <h3>Apparence</h3>
-        <p>Thème global de l'interface.</p>
+        <div class="reg-sec-h">
+          <div><h3>Thème global de l'interface</h3><p>Choisis l'ambiance et la couleur d'accent appliquées à tout l'espace.</p></div>
+          <span class="reg-badge" id="reg-theme-badge"></span>
+        </div>
         <div class="theme-grid" id="theme-grid">
           <button class="theme-sw" type="button" data-theme-set="dark" style="--sw:#e8e8e8;--swbg:#060606">
             <div class="tp"><div class="tp-chrome"><div class="tp-d" style="background:#ff5f56"></div><div class="tp-d" style="background:#ffbd2e"></div><div class="tp-d" style="background:#27c93f"></div><div class="tp-bar"></div></div><div class="tp-body"><div class="tp-nav"></div><div class="tp-content"><div class="tp-line a"></div><div class="tp-line w70"></div><div class="tp-line w50"></div><div class="tp-line w85"></div></div></div></div>
@@ -1477,7 +1469,11 @@ section[data-view="finder"]::before{
             <span class="theme-sw-label" style="color:var(--text-2)"><span class="theme-sw-check"></span>Clair rouge</span>
           </button>
         </div>
-        <p style="margin-top:6px">Style des graphiques du tableau de bord.</p>
+        <div class="reg-sep"></div>
+        <div class="reg-sec-h">
+          <div><h3>Style des graphiques du tableau de bord</h3><p>Rendu des courbes de bénéfice, de chiffre d'affaires et de vues.</p></div>
+          <span class="reg-badge" id="reg-chart-badge"></span>
+        </div>
         <div class="chart-grid" id="chart-style-grid">
           <button class="chart-sw" type="button" data-chart-set="gradient">
             <div class="chart-sw-preview">
@@ -1523,6 +1519,15 @@ section[data-view="finder"]::before{
             <span class="chart-sw-label">Barres</span>
           </button>
         </div>
+        <div class="reg-preview">
+          <div><span class="reg-preview-k">Aperçu en direct</span><span class="reg-preview-v">Style sélectionné</span></div>
+          <div class="reg-spark" id="reg-spark" aria-hidden="true"></div>
+        </div>
+        <div class="reg-sep"></div>
+        <label class="reg-row">
+          <span class="reg-row-i"><b>Animation progressive au scroll</b><small>Les blocs et graphiques du tableau de bord se construisent pendant que tu fais défiler la page.</small></span>
+          <span class="tog"><input type="checkbox" id="set-scroll-anim" class="tog-inp" checked><span class="tog-track"></span><span class="tog-lbl"></span></span>
+        </label>
       </div>
       <div class="panel-box" data-reg-cat="calculs">
         <h3>Calculs</h3>
@@ -1571,7 +1576,7 @@ section[data-view="finder"]::before{
             </select>
           </label>
           <label style="flex-direction:row;align-items:center;gap:10px;cursor:pointer">
-            <input type="checkbox" name="arrondi" id="set-arrondi" style="width:16px;height:16px;accent-color:var(--accent)">
+            <span class="tog"><input type="checkbox" name="arrondi" id="set-arrondi" class="tog-inp"><span class="tog-track"></span><span class="tog-lbl"></span></span>
             <span>Afficher les montants arrondis (sans décimales)</span>
           </label>
           <div class="full"><button class="btn primary" type="submit">Enregistrer</button></div>
@@ -1625,12 +1630,106 @@ section[data-view="finder"]::before{
           </div>
         </form>
       </div>
+      <div class="panel-box" data-reg-cat="snipe">
+        <h3>Auto-achat</h3>
+        <p>Quand le sniper détecte un deal, la transaction Vinted s'initie automatiquement et la page de paiement s'ouvre. <strong>Tu dois confirmer le paiement toi-même.</strong> Nécessite un compte acheteur connecté.</p>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;padding:14px;border-radius:12px;background:rgba(220,38,38,.07);border:1px solid rgba(220,38,38,.22)">
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;margin:0">
+            <span class="tog tog-red"><input type="checkbox" id="set-autobuy-toggle" class="tog-inp"><span class="tog-track"></span><span class="tog-lbl"></span></span>
+            <span style="font:600 13.5px var(--font);color:var(--text)">Activer l'auto-achat</span>
+          </label>
+          <span style="font-size:11px;color:#f87171;font-weight:600">RISQUE ÉLEVÉ</span>
+        </div>
+        <form class="form" id="settings-form-autobuy">
+          <label>Prix maximum par article (€)<input type="number" id="set-autobuy-maxprice" min="1" max="9999" step="1" value="50"><span class="hint">N'achète pas si le prix dépasse ce seuil</span></label>
+          <label>Profit minimum (%)<input type="number" id="set-autobuy-minprofit" min="0" max="500" step="1" value="20"><span class="hint">N'achète que si la marge estimée est supérieure</span></label>
+          <div class="full"><button class="btn primary" type="submit">Enregistrer</button></div>
+        </form>
+      </div>
+      <div class="panel-box" data-reg-cat="snipe">
+        <h3>Automatisations Vinted</h3>
+        <p>Chaque automatisation s'active indépendamment. Toutes nécessitent un compte acheteur connecté (Réglages → Achat rapide).</p>
+        <form class="form" id="settings-form-automations">
+
+          <!-- Auto-offre -->
+          <div class="full" style="border:1px solid var(--line-2);border-radius:12px;padding:14px;margin-bottom:2px">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0 0 10px">
+              <span class="tog"><input type="checkbox" id="auto-offer-toggle" class="tog-inp"><span class="tog-track"></span><span class="tog-lbl"></span></span>
+              <span style="font:600 13px var(--font)">Auto-offre</span>
+              <span style="font-size:11px;color:var(--muted);margin-left:auto">Envoie une offre dès qu'un deal est détecté</span>
+            </label>
+            <label style="margin:0">% sous le prix<input type="number" id="auto-offer-pct" min="1" max="80" step="1" value="15" style="max-width:80px"><span class="hint">ex: 15 = offre à 85% du prix affiché</span></label>
+          </div>
+
+          <!-- Auto-message -->
+          <div class="full" style="border:1px solid var(--line-2);border-radius:12px;padding:14px;margin-bottom:2px">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0 0 10px">
+              <span class="tog"><input type="checkbox" id="auto-message-toggle" class="tog-inp"><span class="tog-track"></span><span class="tog-lbl"></span></span>
+              <span style="font:600 13px var(--font)">Auto-message</span>
+              <span style="font-size:11px;color:var(--muted);margin-left:auto">Contacte le vendeur automatiquement</span>
+            </label>
+            <label style="margin:0">Message<input type="text" id="auto-message-tpl" value="Bonjour, est-ce que l'article est toujours disponible ?" maxlength="200"></label>
+          </div>
+
+          <!-- Auto-favoris -->
+          <div class="full" style="border:1px solid var(--line-2);border-radius:12px;padding:14px;margin-bottom:2px">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0">
+              <span class="tog"><input type="checkbox" id="auto-favourite-toggle" class="tog-inp"><span class="tog-track"></span><span class="tog-lbl"></span></span>
+              <span style="font:600 13px var(--font)">Auto-favoris</span>
+              <span style="font-size:11px;color:var(--muted);margin-left:auto">Ajoute les deals aux favoris Vinted</span>
+            </label>
+          </div>
+
+          <!-- Auto-bump -->
+          <div class="full" style="border:1px solid var(--line-2);border-radius:12px;padding:14px;margin-bottom:2px">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0 0 10px">
+              <span class="tog"><input type="checkbox" id="auto-bump-toggle" class="tog-inp"><span class="tog-track"></span><span class="tog-lbl"></span></span>
+              <span style="font:600 13px var(--font)">Auto-bump</span>
+              <span style="font-size:11px;color:var(--muted);margin-left:auto">Remonte tes annonces périodiquement</span>
+            </label>
+            <label style="margin:0">Intervalle (minutes)<input type="number" id="auto-bump-interval" min="15" max="1440" step="15" value="60" style="max-width:80px"><span class="hint">min 15 min recommandé</span></label>
+          </div>
+
+          <!-- Auto-accepter offres -->
+          <div class="full" style="border:1px solid var(--line-2);border-radius:12px;padding:14px;margin-bottom:2px">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0 0 10px">
+              <span class="tog"><input type="checkbox" id="auto-accept-toggle" class="tog-inp"><span class="tog-track"></span><span class="tog-lbl"></span></span>
+              <span style="font:600 13px var(--font)">Auto-accepter offres</span>
+              <span style="font-size:11px;color:var(--muted);margin-left:auto">Accepte automatiquement les offres reçues</span>
+            </label>
+            <label style="margin:0">Prix minimum (€)<input type="number" id="auto-accept-min" min="1" max="9999" step="1" value="10" style="max-width:80px"><span class="hint">N'accepte pas en dessous</span></label>
+          </div>
+
+          <!-- Surveillance vendeur -->
+          <div class="full" style="border:1px solid var(--line-2);border-radius:12px;padding:14px;margin-bottom:2px">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0 0 10px">
+              <span class="tog"><input type="checkbox" id="auto-seller-toggle" class="tog-inp"><span class="tog-track"></span><span class="tog-lbl"></span></span>
+              <span style="font:600 13px var(--font)">Surveillance vendeurs</span>
+              <span style="font-size:11px;color:var(--muted);margin-left:auto">Alerte + actions sur leurs nouvelles annonces</span>
+            </label>
+            <label style="margin:0">IDs vendeurs (séparés par virgule)<input type="text" id="auto-seller-ids" placeholder="123456, 789012" maxlength="500"><span class="hint">IDs numériques Vinted, visibles dans l'URL du profil</span></label>
+          </div>
+
+          <!-- Auto-avis -->
+          <div class="full" style="border:1px solid var(--line-2);border-radius:12px;padding:14px">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0 0 10px">
+              <span class="tog"><input type="checkbox" id="auto-feedback-toggle" class="tog-inp"><span class="tog-track"></span><span class="tog-lbl"></span></span>
+              <span style="font:600 13px var(--font)">Auto-avis</span>
+              <span style="font-size:11px;color:var(--muted);margin-left:auto">Laisse un avis après chaque achat (manuel)</span>
+            </label>
+            <label style="margin:0">Template<input type="text" id="auto-feedback-tpl" value="Super vendeur, transaction rapide !" maxlength="200"></label>
+          </div>
+
+          <div class="full"><button class="btn primary" type="submit">Enregistrer toutes les automatisations</button></div>
+        </form>
+      </div>
+
       <div class="panel-box" data-reg-cat="notifications">
         <h3>Alertes de marge</h3>
         <p>Reçois une alerte visuelle dans le tableau de bord si une vente dépasse le seuil critique.</p>
         <form class="form" id="settings-form-notif">
           <label style="flex-direction:row;align-items:center;gap:10px;cursor:pointer">
-            <input type="checkbox" name="alerteMarge" id="set-alerte-marge" style="width:16px;height:16px;accent-color:var(--accent)">
+            <span class="tog"><input type="checkbox" name="alerteMarge" id="set-alerte-marge" class="tog-inp"><span class="tog-track"></span><span class="tog-lbl"></span></span>
             <span>Activer l'alerte si marge &lt; seuil</span>
           </label>
           <label>Seuil de marge critique (%)<input type="number" min="0" max="100" step="1" name="alerteMargeMin" id="set-alerte-min" value="20"><span class="hint">Ventes en dessous surlignées en rouge</span></label>
@@ -1653,7 +1752,7 @@ section[data-view="finder"]::before{
         <p>Rappel visuel si aucun compte n'a été synchronisé depuis X heures.</p>
         <form class="form" id="settings-form-sync-remind">
           <label style="flex-direction:row;align-items:center;gap:10px;cursor:pointer">
-            <input type="checkbox" name="rappelSync" id="set-rappel-sync" style="width:16px;height:16px;accent-color:var(--accent)">
+            <span class="tog"><input type="checkbox" name="rappelSync" id="set-rappel-sync" class="tog-inp"><span class="tog-track"></span><span class="tog-lbl"></span></span>
             <span>Activer le rappel de synchro</span>
           </label>
           <label>Délai avant rappel (heures)<input type="number" min="1" max="168" step="1" name="rappelSyncH" id="set-rappel-h" value="24"><span class="hint">Une bannière s'affiche si aucune synchro depuis ce délai</span></label>
@@ -1729,18 +1828,75 @@ section[data-view="finder"]::before{
             <button type="button" id="finder-btn">Rechercher →</button>
           </div>
         </div>
+        <div class="ff-bar" id="finder-filters">
+          <span class="ff-bar-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>Filtres :</span>
+          <div class="ff-pill-wrap">
+            <button class="ff-pill" id="ff-sort-btn" data-key="sort" data-val="pop"><svg class="ff-pill-icon" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4 4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/></svg>Popularité <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="ff-dropdown" id="ff-sort-menu" hidden>
+              <button class="ff-dd-item active" data-key="sort" data-val="pop">Popularité</button>
+              <button class="ff-dd-item" data-key="sort" data-val="price-asc">Prix croissant</button>
+              <button class="ff-dd-item" data-key="sort" data-val="price-desc">Prix décroissant</button>
+              <button class="ff-dd-item" data-key="sort" data-val="rating">Meilleures notes</button>
+            </div>
+          </div>
+          <div class="ff-pill-wrap">
+            <button class="ff-pill" id="ff-agent-btn" data-key="agent" data-val=""><svg class="ff-pill-icon" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Agent <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="ff-dropdown" id="ff-agent-menu" hidden>
+              <button class="ff-dd-item active" data-key="agent" data-val="">Tous les agents</button>
+              <button class="ff-dd-item" data-key="agent" data-val="Hipobuy" style="--ag:#6C63FF"><img src="https://www.google.com/s2/favicons?domain=hipobuy.com&sz=16" onerror="this.style.display='none'">Hipobuy</button>
+              <button class="ff-dd-item" data-key="agent" data-val="Litbuy" style="--ag:#3B82F6"><img src="https://www.google.com/s2/favicons?domain=litbuy.com&sz=16" onerror="this.style.display='none'">Litbuy</button>
+              <button class="ff-dd-item" data-key="agent" data-val="Kakobuy" style="--ag:#10B981"><img src="https://www.google.com/s2/favicons?domain=kakobuy.com&sz=16" onerror="this.style.display='none'">Kakobuy</button>
+              <button class="ff-dd-item" data-key="agent" data-val="USFans" style="--ag:#F59E0B"><img src="https://www.google.com/s2/favicons?domain=usfans.net&sz=16" onerror="this.style.display='none'">USFans</button>
+              <button class="ff-dd-item" data-key="agent" data-val="Oopbuy" style="--ag:#EF4444"><img src="https://www.google.com/s2/favicons?domain=oopbuy.com&sz=16" onerror="this.style.display='none'">Oopbuy</button>
+              <button class="ff-dd-item" data-key="agent" data-val="Boonbuy" style="--ag:#8B5CF6"><img src="https://www.google.com/s2/favicons?domain=boonbuy.com&sz=16" onerror="this.style.display='none'">Boonbuy</button>
+              <button class="ff-dd-item" data-key="agent" data-val="GTBuy" style="--ag:#0EA5E9"><img src="https://www.google.com/s2/favicons?domain=gtbuy.com&sz=16" onerror="this.style.display='none'">GTBuy</button>
+              <button class="ff-dd-item" data-key="agent" data-val="Mulebuy" style="--ag:#F97316"><img src="https://www.google.com/s2/favicons?domain=mulebuy.com&sz=16" onerror="this.style.display='none'">Mulebuy</button>
+              <button class="ff-dd-item" data-key="agent" data-val="Joyagoo" style="--ag:#EC4899"><img src="https://www.google.com/s2/favicons?domain=joyagoo.com&sz=16" onerror="this.style.display='none'">Joyagoo</button>
+            </div>
+          </div>
+          <div class="ff-pill-wrap">
+            <button class="ff-pill" id="ff-price-btn" data-key="price" data-val=""><svg class="ff-pill-icon" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>Prix max <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="ff-dropdown" id="ff-price-menu" hidden>
+              <button class="ff-dd-item active" data-key="price" data-val="">Tous les prix</button>
+              <button class="ff-dd-item" data-key="price" data-val="10">≤ 10€</button>
+              <button class="ff-dd-item" data-key="price" data-val="25">≤ 25€</button>
+              <button class="ff-dd-item" data-key="price" data-val="50">≤ 50€</button>
+              <button class="ff-dd-item" data-key="price" data-val="100">≤ 100€</button>
+            </div>
+          </div>
+          <div class="ff-pill-wrap" id="ff-cat-wrap" hidden>
+            <button class="ff-pill" id="ff-cat-btn" data-key="cat" data-val="">Catégorie <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="ff-dropdown" id="ff-cat-menu" hidden></div>
+          </div>
+        </div>
         <div class="finder-below-search">
           <div id="finder-history"></div>
-          <div class="finder-row-label" id="finder-tendances">
-            <span class="finder-row-tag">Tendances :</span>
-            <span class="finder-tendances-chip" data-tend="Nike Air Max 90">Nike Air Max 90</span>
-            <span class="finder-tendances-chip" data-tend="Jordan 1 Retro">Jordan 1 Retro</span>
-            <span class="finder-tendances-chip" data-tend="Levi's 501">Levi's 501</span>
-            <span class="finder-tendances-chip" data-tend="Carhartt WIP">Carhartt WIP</span>
-            <span class="finder-tendances-chip" data-tend="Stüssy Tee">Stüssy Tee</span>
-            <span class="finder-tendances-chip" data-tend="New Balance 574">New Balance 574</span>
-            <span class="finder-tendances-chip" data-tend="Supreme Hoodie">Supreme Hoodie</span>
-            <span class="finder-tendances-chip" data-tend="Arc'teryx">Arc'teryx</span>
+          <div class="finder-ticker-wrap" id="finder-tendances">
+            <div class="finder-ticker-row">
+              <span class="finder-ticker-label">Tendances :</span>
+              <span class="finder-tendances-chip" data-tend="Nike Air Max 90">Nike Air Max 90</span>
+              <span class="finder-tendances-chip" data-tend="Jordan 1 Retro">Jordan 1 Retro</span>
+              <span class="finder-tendances-chip" data-tend="Levi's 501">Levi's 501</span>
+              <span class="finder-tendances-chip" data-tend="Carhartt WIP">Carhartt WIP</span>
+              <span class="finder-tendances-chip" data-tend="Stüssy Tee">Stüssy Tee</span>
+              <span class="finder-tendances-chip" data-tend="New Balance 574">New Balance 574</span>
+              <span class="finder-tendances-chip" data-tend="Supreme Hoodie">Supreme Hoodie</span>
+              <span class="finder-tendances-chip" data-tend="Arc'teryx">Arc'teryx</span>
+              <span class="finder-tendances-chip" data-tend="Moncler Vest">Moncler Vest</span>
+              <span class="finder-tendances-chip" data-tend="Yeezy 350">Yeezy 350</span>
+              <!-- duplicate for seamless loop -->
+              <span class="finder-ticker-label" aria-hidden="true">Tendances :</span>
+              <span class="finder-tendances-chip" data-tend="Nike Air Max 90" aria-hidden="true">Nike Air Max 90</span>
+              <span class="finder-tendances-chip" data-tend="Jordan 1 Retro" aria-hidden="true">Jordan 1 Retro</span>
+              <span class="finder-tendances-chip" data-tend="Levi's 501" aria-hidden="true">Levi's 501</span>
+              <span class="finder-tendances-chip" data-tend="Carhartt WIP" aria-hidden="true">Carhartt WIP</span>
+              <span class="finder-tendances-chip" data-tend="Stüssy Tee" aria-hidden="true">Stüssy Tee</span>
+              <span class="finder-tendances-chip" data-tend="New Balance 574" aria-hidden="true">New Balance 574</span>
+              <span class="finder-tendances-chip" data-tend="Supreme Hoodie" aria-hidden="true">Supreme Hoodie</span>
+              <span class="finder-tendances-chip" data-tend="Arc'teryx" aria-hidden="true">Arc'teryx</span>
+              <span class="finder-tendances-chip" data-tend="Moncler Vest" aria-hidden="true">Moncler Vest</span>
+              <span class="finder-tendances-chip" data-tend="Yeezy 350" aria-hidden="true">Yeezy 350</span>
+            </div>
           </div>
         </div>
       </div>
@@ -1749,5 +1905,53 @@ section[data-view="finder"]::before{
   </section>
 
 <script src="app.js"></script>
+<div id="account-chip" style="position:fixed;top:14px;right:16px;z-index:9999;display:none;gap:6px;align-items:center;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:4px 4px 4px 12px;font:500 12px/1 'Inter',system-ui,sans-serif;color:#eee">
+  <span id="ac-email"></span>
+  <button id="ac-billing" style="background:transparent;border:0;color:#2dd4bf;padding:4px 8px;border-radius:999px;cursor:pointer;font:inherit">Abonnement</button>
+  <button id="ac-logout" style="background:rgba(255,255,255,.08);border:0;color:#eee;padding:5px 10px;border-radius:999px;cursor:pointer;font:inherit">Deconnexion</button>
+</div>
+<div id="paywall" style="position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.88);backdrop-filter:blur(20px);display:none;place-items:center;padding:20px">
+  <div style="max-width:420px;background:#0a0a0a;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:32px;text-align:center;color:#f2f2f2;font-family:'Inter',system-ui,sans-serif">
+    <h2 style="margin:0 0 8px;font-size:22px;font-weight:600">Abonnement requis</h2>
+    <p id="pw-msg" style="color:#888;margin:0 0 24px;font-size:14px">Ton essai est termine. Pour continuer a utiliser Huntd, active ton abonnement.</p>
+    <button id="pw-sub" style="background:#2dd4bf;color:#000;border:0;padding:12px 24px;border-radius:10px;font:600 15px 'Inter';cursor:pointer;width:100%">S'abonner</button>
+    <button id="pw-logout" style="background:transparent;border:0;color:#888;padding:12px;margin-top:8px;cursor:pointer;font:inherit;width:100%">Se deconnecter</button>
+    <div id="pw-err" style="color:#f87171;font-size:13px;margin-top:12px;min-height:16px"></div>
+  </div>
+</div>
+<script>
+(async () => {
+  const r = await fetch('/api/auth/me'); const d = await r.json();
+  if (!d.user) { location.href = '/login.html?next=/app'; return; }
+  const chip = document.getElementById('account-chip');
+  document.getElementById('ac-email').textContent = d.user.email;
+  chip.style.display = 'inline-flex';
+  document.getElementById('ac-logout').onclick = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    location.href = '/';
+  };
+  document.getElementById('pw-logout').onclick = document.getElementById('ac-logout').onclick;
+  async function openBilling(pathCheckout) {
+    const err = document.getElementById('pw-err');
+    err.textContent = '';
+    try {
+      const path = d.user.stripeCustomerId && !pathCheckout ? '/api/billing/portal' : '/api/billing/checkout';
+      const rr = await fetch(path, { method: 'POST' });
+      const dd = await rr.json();
+      if (!rr.ok) throw new Error(dd.error || 'erreur');
+      location.href = dd.url;
+    } catch (e) { err.textContent = e.message; alert(e.message); }
+  }
+  document.getElementById('ac-billing').onclick = () => openBilling(false);
+  document.getElementById('pw-sub').onclick = () => openBilling(true);
+  if (!d.user.hasAccess) {
+    document.getElementById('paywall').style.display = 'grid';
+    if (!d.billingEnabled) {
+      document.getElementById('pw-msg').textContent = "Stripe n'est pas configure sur ce serveur. Contacte l'administrateur.";
+      document.getElementById('pw-sub').style.display = 'none';
+    }
+  }
+})();
+</script>
 </body>
 </html>

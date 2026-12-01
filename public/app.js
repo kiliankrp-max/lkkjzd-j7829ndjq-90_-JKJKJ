@@ -121,7 +121,17 @@ const ICONS = {
 /* =====================================================================
    État et enregistrement
    ===================================================================== */
-const EMPTY = () => ({ version: 1, accounts: [], sales: [], listings: [], views: [], log: [], proposals: [], snipeFavorites: [], snipeQueries: [], snipeMaxPrice: null, snipeAutoEnabled: false, snipeSpeed: 500, snipeFilters: { order: 'newest_first', brands: [], size: '', statusIds: [], colorIds: [], catalogIds: [], countryIds: [], clothing: '', priceFrom: null, particularOnly: true, brandOnly: false }, settings: { goal: 0, defaultCostPct: 0 }, buyer: { accountName: '', accessToken: '' } });
+const EMPTY = () => ({ version: 1, accounts: [], sales: [], listings: [], views: [], log: [], proposals: [], snipeFavorites: [], snipeQueries: [], snipeMaxPrice: null, snipeAutoEnabled: false, snipeSpeed: 500, snipeFilters: { order: 'newest_first', brands: [], size: '', statusIds: [], colorIds: [], catalogIds: [], countryIds: [], clothing: '', priceFrom: null, particularOnly: true, brandOnly: false }, settings: { goal: 0, defaultCostPct: 0 }, buyer: { accountName: '', accessToken: '' }, autoBuy: { enabled: false, maxPrice: 50, minProfitPct: 20 },
+  automations: {
+    offer:       { enabled: false, pctBelow: 15 },
+    message:     { enabled: false, template: 'Bonjour, est-ce que l\'article est toujours disponible ?' },
+    favourite:   { enabled: false },
+    bump:        { enabled: false, intervalMin: 60 },
+    acceptOffer: { enabled: false, minPrice: 10 },
+    sellerWatch: { enabled: false, sellers: [] },
+    feedback:    { enabled: false, template: 'Super vendeur, transaction rapide !' },
+  }
+});
 let ST = EMPTY();
 function normalize(s) {
   const e = EMPTY();
@@ -145,6 +155,20 @@ function normalize(s) {
     e.snipeFilters.particularOnly = sf.particularOnly !== false;
     e.snipeFilters.brandOnly = sf.brandOnly === true;
   }
+  if (s.autoBuy && typeof s.autoBuy === 'object') {
+    e.autoBuy.enabled = s.autoBuy.enabled === true;
+    e.autoBuy.maxPrice = +s.autoBuy.maxPrice > 0 ? +s.autoBuy.maxPrice : 50;
+    e.autoBuy.minProfitPct = +s.autoBuy.minProfitPct >= 0 ? +s.autoBuy.minProfitPct : 20;
+  }
+  if (s.automations && typeof s.automations === 'object') {
+    const src = s.automations;
+    const def = e.automations;
+    for (const k of Object.keys(def)) {
+      if (src[k] && typeof src[k] === 'object') Object.assign(def[k], src[k]);
+      def[k].enabled = def[k].enabled === true;
+    }
+    if (Array.isArray(src.sellerWatch?.sellers)) def.sellerWatch.sellers = src.sellerWatch.sellers.filter(x => typeof x === 'string' && x);
+  }
   e.settings = { ...e.settings, ...(s.settings || {}) };
   if (!['dark', 'dark-blue', 'dark-red', 'dark-green', 'dark-purple', 'light', 'light-red'].includes(e.settings.theme)) delete e.settings.theme;
   if (!['gradient', 'line', 'smooth', 'bars'].includes(e.settings.chartStyle)) e.settings.chartStyle = 'gradient';
@@ -152,7 +176,15 @@ function normalize(s) {
   return e;
 }
 const saveEl = $('#save');
-function setSave(txt, err) { saveEl.textContent = txt; saveEl.classList.toggle('err', !!err); }
+function setSave(txt, err) {
+  saveEl.textContent = txt; saveEl.classList.toggle('err', !!err);
+  const rs = document.getElementById('reg-status');
+  if (rs) { // pastille d'état dans l'en-tête des Réglages
+    document.getElementById('reg-status-txt').textContent = err ? 'Erreur' : txt.startsWith('Enregistrement') || txt.startsWith('Chargement') ? txt : 'Enregistré';
+    rs.classList.toggle('err', !!err);
+    rs.classList.toggle('ok', !err && !/…$/.test(txt));
+  }
+}
 const store = {
   mode: 'local', timer: 0,
   async load() {
@@ -304,6 +336,79 @@ let tipTimer = 0;
 const tipRows = (title, rows) => `<div class="tip-t">${esc(title)}</div>` +
   rows.map(([k, v, c]) => `<div class="tip-r"><span><i style="background:${c}"></i>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
 
+/* ---------- apparition au scroll (liée à la position, progressive dans les deux sens) ----------
+   Fluidité : les positions sont mesurées seulement quand la page change (pas à chaque scroll),
+   la progression est lissée à chaque image (rAF) et seuls transform/opacity sont écrits. */
+const SR_SEL = '.grid > .cell, .kpi, .wallet, .card, .board > li';
+const SR_RANGE = 0.42; // part de la hauteur d'écran sur laquelle un bloc se construit
+const SR_EASE = 0.16;  // part de l'écart rattrapée par image à 60 i/s (plus haut = plus nerveux)
+const SR_REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let srEls = [], srDirty = true, srRaf = 0, srLast = 0;
+const srOn = () => !SR_REDUCED && ST.settings?.scrollAnim !== false;
+function srMeasure() {
+  srDirty = false;
+  srEls = srEls.filter(el => el.isConnected);
+  const vh = innerHeight;
+  for (const el of srEls) {
+    let top = el._srOff * vh;
+    for (let n = el; n; n = n.offsetParent) top += n.offsetTop; // position de mise en page : ignore le transform de l'animation
+    el._srTop = top;
+    el._srCharts = el.querySelectorAll('.chart');
+  }
+}
+function srApply(el, p) {
+  const s = el.style;
+  if (p >= 0.999) { s.transform = s.opacity = s.willChange = ''; }
+  else {
+    const k = 1 - p;
+    s.willChange = 'transform,opacity';
+    s.opacity = Math.min(1, p * 1.6 - 0.1).toFixed(3);
+    s.transform = `perspective(900px) translate3d(0,${(k * 110).toFixed(1)}px,0) rotateX(${(k * 16).toFixed(2)}deg) scale(${(0.88 + p * 0.12).toFixed(4)})`;
+  }
+  for (const c of el._srCharts) {
+    c.style.setProperty('--p', p.toFixed(3));
+    c.style.setProperty('--q', Math.min(1, Math.max(0, (p - 0.3) / 0.7)).toFixed(3));
+  }
+}
+function srTick(now) {
+  srRaf = 0;
+  if (srDirty) srMeasure();
+  const vh = innerHeight, y = scrollY, on = srOn();
+  const dt = srLast ? Math.min(64, now - srLast) : 16.7;
+  srLast = now;
+  const a = 1 - Math.pow(1 - SR_EASE, dt / 16.7); // lissage indépendant de la fréquence d'écran
+  let moving = false;
+  for (const el of srEls) {
+    const t = on ? Math.min(1, Math.max(0, (vh - (el._srTop - y)) / (vh * SR_RANGE))) : 1;
+    if (el._srP === undefined) { el._srP = 0; srApply(el, 0); } // nouveau bloc : part de l'état caché
+    let p = el._srP;
+    if (p === t) continue;
+    p = on ? p + (t - p) * a : t;
+    if (Math.abs(t - p) < 0.002) p = t; else moving = true;
+    el._srP = p;
+    srApply(el, p);
+  }
+  const max = document.documentElement.scrollHeight - vh;
+  const bar = document.querySelector('.scroll-prog');
+  if (bar) bar.style.transform = 'scaleX(' + (max > 0 ? (y / max).toFixed(4) : 0) + ')'; // sur la barre seule : une variable sur <html> recalculerait toute la page
+  if (moving) srKick(); else srLast = 0;
+}
+function srKick() { if (!srRaf) srRaf = requestAnimationFrame(srTick); }
+function srUpdate() { srDirty = true; srKick(); }
+function observeReveal() {
+  document.querySelectorAll(SR_SEL).forEach((el, i) => {
+    if (el.classList.contains('sr')) return;
+    el.classList.add('sr');
+    el._srOff = (i % 4) * 0.045; // voisins décalés : ils arrivent l'un après l'autre
+    srEls.push(el);
+  });
+  srUpdate(); // le contenu a changé : les positions sont à remesurer
+}
+new MutationObserver(observeReveal).observe(document.body, { childList: true, subtree: true });
+addEventListener('scroll', srKick, { passive: true, capture: true });
+addEventListener('resize', srUpdate);
+addEventListener('load', srUpdate);
+observeReveal();
 function chartStyle() { return (ST.settings && ST.settings.chartStyle) || 'gradient'; }
 function smoothPath(pts) {
   if (pts.length < 2) return pts.length ? `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}` : '';
@@ -377,18 +482,18 @@ function renderChart(el, spec) {
       for (let i = 0; i < n; i++) {
         if (s0[i] <= 0) continue;
         const y = Y(s0[i]);
-        s += `<rect x="${f1(pts[i][0] - bw / 2)}" y="${f1(y)}" width="${f1(bw)}" height="${f1(Y(0) - y)}" rx="1.5" style="fill:${spec.color};opacity:.82"/>`;
+        s += `<rect class="ba" x="${f1(pts[i][0] - bw / 2)}" y="${f1(y)}" width="${f1(bw)}" height="${f1(Y(0) - y)}" rx="1.5" style="--k:${(i / Math.max(1, n)).toFixed(3)};fill:${spec.color};opacity:.82"></rect>`;
       }
     }
     const topPath = cstyle === 'smooth' ? smoothPath(pts) : pts.map((p, i) => (i ? 'L' : 'M') + f1(p[0]) + ',' + f1(p[1])).join('');
     const filled = cstyle === 'gradient' || cstyle === 'smooth';
-    if (filled && n > 1) s += `<path d="${topPath}L${f1(pts[n - 1][0])},${base}L${f1(pts[0][0])},${base}Z" style="fill:url(#g-${spec.id})"/>`;
+    if (filled && n > 1) s += `<path d="${topPath}L${f1(pts[n - 1][0])},${base}L${f1(pts[0][0])},${base}Z" class="ar-a" style="fill:url(#g-${spec.id})"></path>`;
     if (spec.avg != null && maxL > 0) {
       const ya = f1(Y(spec.avg));
       s += `<line class="al" x1="${left}" x2="${W - right}" y1="${ya}" y2="${ya}"/><text class="avg" x="${W - right}" y="${f1(Y(spec.avg) - 7)}" text-anchor="end">${esc(W < 560 && spec.avgShort ? spec.avgShort : spec.avgText)}</text>`;
     }
-    if (cstyle !== 'bars') s += `<path d="${topPath}" fill="none" style="stroke:${spec.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-    if (cstyle === 'gradient' && n <= 48) pts.forEach(p => { s += `<circle class="pt" cx="${f1(p[0])}" cy="${f1(p[1])}" r="3.6" style="stroke:${spec.color}"/>`; });
+    if (cstyle !== 'bars') s += `<path d="${topPath}" fill="none" style="stroke:${spec.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pathLength="1" class="ln-a" stroke-dasharray="1"></path>`;
+    if (cstyle === 'gradient' && n <= 48) pts.forEach((p, i) => { s += `<circle class="pt" cx="${f1(p[0])}" cy="${f1(p[1])}" r="3.6" style="stroke:${spec.color};--k:${(i / Math.max(1, n - 1)).toFixed(3)}"/>`; });
     let im = 0;
     s0.forEach((v, i) => { if (v > s0[im]) im = i; });
     if (s0[im] > 0) s += `<text class="vl" x="${f1(clamp(pts[im][0], left + 30, W - right - 30))}" y="${f1(pts[im][1] - 11)}" text-anchor="middle">${esc(spec.fmtV(s0[im]))}</text>`;
@@ -402,18 +507,20 @@ function renderChart(el, spec) {
       geo.X.push(X(i));
       if (spec.kind === 'stack') {
         const y1 = Y(s0[i]), y2 = Y(s0[i] + s1[i]);
-        if (s0[i] > 0) s += `<rect x="${x}" y="${f1(y1)}" width="${f1(bw)}" height="${f1(base - y1)}" style="fill:${spec.series[0].color}"/>`;
-        if (s1[i] > 0) s += `<rect x="${x}" y="${f1(y2)}" width="${f1(bw)}" height="${f1(Math.max(0.8, y1 - y2 - (s0[i] > 0 ? 1 : 0)))}" rx="1.5" style="fill:${spec.series[1].color}"/>`;
+        const bg = `begin="${Math.min(0.15 + i * 0.035, 1.1).toFixed(3)}s"`;
+        if (s0[i] > 0) s += `<rect class="ba" x="${x}" y="${f1(y1)}" width="${f1(bw)}" height="${f1(base - y1)}" style="--k:${(i / Math.max(1, n)).toFixed(3)};fill:${spec.series[0].color}"></rect>`;
+        if (s1[i] > 0) s += `<rect x="${x}" y="${f1(y2)}" width="${f1(bw)}" height="${f1(Math.max(0.8, y1 - y2 - (s0[i] > 0 ? 1 : 0)))}" rx="1.5" style="fill:${spec.series[1].color}"></rect>`;
       } else {
         const y1 = Y(Math.max(0, s0[i]));
-        if (s0[i] > 0) s += `<rect x="${x}" y="${f1(y1)}" width="${f1(bw)}" height="${f1(base - y1)}" rx="1.5" style="fill:${spec.series[0].color};opacity:.82"/>`;
+        const bg = `begin="${Math.min(0.15 + i * 0.035, 1.1).toFixed(3)}s"`;
+        if (s0[i] > 0) s += `<rect class="ba" x="${x}" y="${f1(y1)}" width="${f1(bw)}" height="${f1(base - y1)}" rx="1.5" style="--k:${(i / Math.max(1, n)).toFixed(3)};fill:${spec.series[0].color};opacity:.82"></rect>`;
       }
     }
     if (spec.kind === 'combo') {
       const pts = s1.map((v, i) => [X(i), YR(v)]);
       pts.forEach(p => geo.Y.push(p[1]));
-      s += `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + f1(p[0]) + ',' + f1(p[1])).join('')}" fill="none" style="stroke:${spec.series[1].color}" stroke-width="2" stroke-linejoin="round"/>`;
-      if (n <= 48) pts.forEach(p => { s += `<circle class="pt" cx="${f1(p[0])}" cy="${f1(p[1])}" r="3" style="stroke:${spec.series[1].color}"/>`; });
+      s += `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + f1(p[0]) + ',' + f1(p[1])).join('')}" fill="none" style="stroke:${spec.series[1].color}" stroke-width="2" stroke-linejoin="round" pathLength="1" class="ln-a" stroke-dasharray="1"></path>`;
+      if (n <= 48) pts.forEach((p, i) => { s += `<circle class="pt" cx="${f1(p[0])}" cy="${f1(p[1])}" r="3" style="stroke:${spec.series[1].color};--k:${(i / Math.max(1, n - 1)).toFixed(3)}"/>`; });
       s += `<g class="hv" visibility="hidden"><circle class="hd" r="4.5" cx="0" cy="0" style="fill:${spec.series[1].color};stroke:var(--bg);stroke-width:2"/></g>`;
     }
   }
@@ -490,7 +597,7 @@ function thumb(o) {
 /* =====================================================================
    Tableau de bord
    ===================================================================== */
-const UI = { period: '30d', livePeriod: '30d', acc: null, sort: 'profit', showAll: false, page: 'dashboard', vLimit: 200, aLimit: 200, propTab: 'all',
+const UI = { period: '30d', livePeriod: '30d', acc: null, sort: 'profit', showAll: false, page: 'dashboard', vLimit: 200, aLimit: 200,
   snipeItems: [], snipeBrandStats: {}, snipeSeenUrls: new Set(), snipeSeenTitles: new Set(), snipeScanning: false, snipeLastScan: null, snipeCountdown: 0, snipeTab: 'live' };
 try { const p = localStorage.getItem('vd-period') || localStorage.getItem('vd-period-default'); if (p) UI.period = p; } catch (e) { /* stockage indisponible */ }
 
@@ -513,7 +620,28 @@ function renderKpis(r, s) {
     { l: 'Commandes', v: int(cur.n), d: deltaHTML(cur.n, prev.n, r.cmp), s: `${NF1.format(per)} par ${unit}`, sp: spark(s.n, 'var(--blue)') },
     { l: 'Vues', v: int(vCur), d: deltaHTML(vCur, vPrev, r.cmp), s: vCur ? `conversion ${NF2.format(cur.n / vCur * 100)}${NB}%` : 'vues relevées à chaque synchro', sp: spark(s.vues, 'var(--purple)') },
   ];
-  $('#kpis').innerHTML = cards.map(c => `<div class="kpi"><div class="kpi-l">${esc(c.l)}</div><div class="kpi-v${c.cls ? ' ' + c.cls : ''}">${esc(c.v)}</div><div class="kpi-d">${c.d}</div><div class="kpi-s tn">${esc(c.s)}</div>${c.sp}</div>`).join('');
+  $('#kpis').innerHTML = cards.map(c => `<div class="kpi"><div class="kpi-l">${esc(c.l)}</div><div class="kpi-v${c.cls ? ' ' + c.cls : ''}" data-final="${esc(c.v)}">${esc(c.v)}</div><div class="kpi-d">${c.d}</div><div class="kpi-s tn">${esc(c.s)}</div>${c.sp}</div>`).join('');
+  animKpis();
+}
+function animKpis() {
+  const dur = 650, els = $$('#kpis .kpi-v');
+  els.forEach(el => {
+    const raw = el.dataset.final || el.textContent;
+    const m = raw.match(/^([^0-9\-]*)(-?[\d\s,\.]+)(.*)$/);
+    if (!m) return;
+    const pre = m[1], num = parseFloat(m[2].replace(/[\s ]/g, '').replace(',', '.')), suf = m[3];
+    if (isNaN(num)) return;
+    const start = performance.now();
+    const step = ts => {
+      const t = Math.min(1, (ts - start) / dur);
+      const ease = 1 - Math.pow(1 - t, 3);
+      const cur = num * ease;
+      el.textContent = pre + (Number.isInteger(num) ? Math.round(cur).toLocaleString('fr-FR') : cur.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + suf;
+      if (t < 1) requestAnimationFrame(step);
+      else el.textContent = raw;
+    };
+    requestAnimationFrame(step);
+  });
 }
 function walletTotals(acc) {
   const list = ST.accounts.filter(a => !acc || a.id === acc);
@@ -677,6 +805,8 @@ function renderCats(r) {
   $('#cats').innerHTML = rows.map(c => `<li class="cat"><span class="cat-n">${esc(CAT[c.cat].label)}</span><span class="cat-t"><span style="width:${(c.ca / max * 100).toFixed(1)}%"></span></span><span class="cat-c">${esc(eur(c.ca))}</span><span class="cat-v tn">${plural(c.n, 'vente', 'ventes')}</span><span class="cat-m tn">${c.ca ? Math.round(c.p / c.ca * 100) : 0}${NB}%</span></li>`).join('') || '<li class="empty">Aucune vente sur cette période.</li>';
 }
 function renderDashboard() {
+  const _dsec = document.querySelector('[data-view="dashboard"]');
+  if (_dsec) { _dsec.classList.remove('dash-entered'); requestAnimationFrame(() => requestAnimationFrame(() => _dsec.classList.add('dash-entered'))); }
   const r = getRange(UI.period);
   const s = seriesFor(r, UI.acc);
   s.vues = s.B.map(b => viewsIn(b.s, b.e, UI.acc));
@@ -823,6 +953,7 @@ function applyTheme(t) {
   ST.settings = ST.settings || {};
   ST.settings.theme = theme;
   $$('[data-theme-set]').forEach(b => b.classList.toggle('active', b.dataset.themeSet === theme));
+  regSync();
 }
 
 function renderReglages() {
@@ -847,256 +978,30 @@ function renderReglages() {
   $$('[data-theme-set]').forEach(b => b.classList.toggle('active', b.dataset.themeSet === th));
   const cs = chartStyle();
   $$('[data-chart-set]').forEach(b => b.classList.toggle('active', b.dataset.chartSet === cs));
+  if ($('#set-scroll-anim')) $('#set-scroll-anim').checked = ST.settings.scrollAnim !== false;
+  const _am = ST.automations || {};
+  if ($('#auto-offer-toggle'))     $('#auto-offer-toggle').checked     = !!_am.offer?.enabled;
+  if ($('#auto-offer-pct'))        $('#auto-offer-pct').value          = _am.offer?.pctBelow ?? 15;
+  if ($('#auto-message-toggle'))   $('#auto-message-toggle').checked   = !!_am.message?.enabled;
+  if ($('#auto-message-tpl'))      $('#auto-message-tpl').value        = _am.message?.template ?? '';
+  if ($('#auto-favourite-toggle')) $('#auto-favourite-toggle').checked = !!_am.favourite?.enabled;
+  if ($('#auto-bump-toggle'))      $('#auto-bump-toggle').checked      = !!_am.bump?.enabled;
+  if ($('#auto-bump-interval'))    $('#auto-bump-interval').value      = _am.bump?.intervalMin ?? 60;
+  if ($('#auto-accept-toggle'))    $('#auto-accept-toggle').checked    = !!_am.acceptOffer?.enabled;
+  if ($('#auto-accept-min'))       $('#auto-accept-min').value         = _am.acceptOffer?.minPrice ?? 10;
+  if ($('#auto-seller-toggle'))    $('#auto-seller-toggle').checked    = !!_am.sellerWatch?.enabled;
+  if ($('#auto-seller-ids'))       $('#auto-seller-ids').value         = (_am.sellerWatch?.sellers || []).join(', ');
+  if ($('#auto-feedback-toggle'))  $('#auto-feedback-toggle').checked  = !!_am.feedback?.enabled;
+  if ($('#auto-feedback-tpl'))     $('#auto-feedback-tpl').value       = _am.feedback?.template ?? '';
+  if ($('#set-autobuy-toggle')) $('#set-autobuy-toggle').checked = !!(ST.autoBuy || {}).enabled;
+  if ($('#set-autobuy-maxprice')) $('#set-autobuy-maxprice').value = (ST.autoBuy || {}).maxPrice ?? 50;
+  if ($('#set-autobuy-minprofit')) $('#set-autobuy-minprofit').value = (ST.autoBuy || {}).minProfitPct ?? 20;
   applyRegCat(_regCat);
   _refreshBuyerStatus();
   renderAISettings();
   $('#store-info').textContent = store.mode === 'server'
     ? `Données enregistrées par le serveur local (fichier data/db.json, sauvegardes automatiques dans data/backups). ${plural(ST.accounts.length, 'compte', 'comptes')}, ${plural(ST.sales.length, 'vente', 'ventes')}, ${plural(ST.listings.length, 'annonce', 'annonces')}.`
     : `Données enregistrées dans ce navigateur uniquement. Lance « npm start » pour les garder dans un fichier. ${plural(ST.accounts.length, 'compte', 'comptes')}, ${plural(ST.sales.length, 'vente', 'ventes')}.`;
-}
-
-/* =====================================================================
-   Propositions : tendances & arbitrage + génération photos IA
-   ===================================================================== */
-let scanBusy = false;
-
-function propIcon() {
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/></svg>`;
-}
-
-const SOURCING_CATALOG = [
-  { id:'track-jacket', icon:'🧥', name:'Track jacket vintage', desc:'Survêt style 90s, velours ou satiné, couleurs pastel ou ton sur ton', tags:['Y2K','Sportswear'], buyMin:10, buyMax:22, sellMin:35, sellMax:65, platform:'Shein / Temu', sheinQ:'vintage track jacket 90s', temuQ:'retro track jacket', vintedQ:'track jacket vintage 90s', tips:'Velours ou satiné = meilleur prix. Évite les logos trop grossiers.' },
-  { id:'cargo-y2k', icon:'👖', name:'Cargo Y2K baggy', desc:'Pantalon cargo oversize à poches multiples, coupe large basse', tags:['Y2K','Techwear'], buyMin:14, buyMax:28, sellMin:38, sellMax:72, platform:'Shein / Temu', sheinQ:'y2k cargo pants baggy', temuQ:'baggy cargo pants y2k', vintedQ:'cargo y2k oversize', tips:'Large waist + multi-poches = best sellers. Évite les imitations trop évidentes de marques.' },
-  { id:'puffer-vest', icon:'🦺', name:'Puffer vest / gilet matelassé', desc:'Gilet doudoune oversize, style streetwear ou preppy', tags:['Streetwear','Layering'], buyMin:16, buyMax:32, sellMin:40, sellMax:75, platform:'Shein / Temu', sheinQ:'oversized puffer vest', temuQ:'puffer vest gilet', vintedQ:'gilet doudoune oversize streetwear', tips:'Les coloris neutres (noir, beige, kaki) se revendent le mieux.' },
-  { id:'hoodie-plain', icon:'👕', name:'Hoodie oversize plain', desc:'Sweat à capuche basique oversize, sans logo, bonne qualité perçue', tags:['Basics','Streetwear'], buyMin:8, buyMax:18, sellMin:24, sellMax:45, platform:'Shein / Temu', sheinQ:'oversized hoodie plain basic', temuQ:'oversized hoodie no logo', vintedQ:'hoodie oversize plain basique', tips:'Coton épais = perception qualité. Prends du XL vendu en oversized.' },
-  { id:'ski-jacket', icon:'🎿', name:'Ski jacket rétro sport', desc:'Veste de ski colorée style années 80-90, technicolor ou pastel', tags:['Vintage','Ski','Y2K'], buyMin:20, buyMax:40, sellMin:55, sellMax:95, platform:'Shein / Temu', sheinQ:'retro ski jacket colorblock', temuQ:'vintage ski jacket 80s', vintedQ:'veste ski retro vintage colorblock', tips:'Les coloris rétro technicolor (rouge/bleu/blanc) partent vite. Photo en extérieur indispensable.' },
-  { id:'fleece-zip', icon:'🧶', name:'Fleece zip-up rétro', desc:'Polaire zippée style college ou rétro, imprimés géométriques ou unis', tags:['Vintage','Cozy'], buyMin:14, buyMax:26, sellMin:32, sellMax:60, platform:'Shein / Temu', sheinQ:'retro fleece zip up', temuQ:'fleece zip jacket vintage', vintedQ:'polaire zip vintage retro', tips:'Imprimés géométriques ou college vintage se vendent mieux que le plain.' },
-  { id:'denim-jacket', icon:'🫧', name:'Denim jacket oversize', desc:'Veste en jean oversize, lavage clair ou teinté, style 90s', tags:['Denim','Vintage'], buyMin:18, buyMax:35, sellMin:42, sellMax:78, platform:'Shein / Temu', sheinQ:'oversized denim jacket light wash', temuQ:'jean jacket oversize vintage', vintedQ:'veste jean oversize vintage', tips:'Lavage clair ou délavé = meilleur rendu photo. Customise avec des patches pour +20€.' },
-  { id:'bomber', icon:'✈️', name:'Bomber / MA-1', desc:'Veste bomber style militaire ou satiné, oversize, intérieur contrasté', tags:['Streetwear','Military'], buyMin:16, buyMax:32, sellMin:40, sellMax:72, platform:'Shein / Temu', sheinQ:'bomber jacket MA1 oversized', temuQ:'bomber jacket satin military', vintedQ:'bomber veste oversize streetwear', tips:'Satiné brillant ou technique = style actuel. Reverso coloré = argument de vente.' },
-  { id:'jersey-sport', icon:'⚽', name:'Maillot / jersey sport rétro', desc:'Maillot de sport rétro style années 90, clubs fictifs ou colorblock', tags:['Sport','Y2K','Vintage'], buyMin:10, buyMax:22, sellMin:28, sellMax:55, platform:'Shein / Temu', sheinQ:'retro sport jersey 90s', temuQ:'vintage football jersey colorblock', vintedQ:'maillot sport retro vintage 90s', tips:'Clubs fictifs ou logos minimalistes évitent les problèmes de droits. Taille unique oversize.' },
-  { id:'balaclava', icon:'🎭', name:'Balaclava / cagoule knit', desc:'Passe-montagne tricoté style streetwear, coloris neutres ou stylisés', tags:['Accessoire','Streetwear'], buyMin:4, buyMax:10, sellMin:14, sellMax:28, platform:'Shein / Temu', sheinQ:'knit balaclava streetwear', temuQ:'balaclava cagoule knit', vintedQ:'balaclava cagoule streetwear', tips:'Stock plusieurs coloris et vends en lot = meilleure marge. Très petits colis, frais bas.' },
-  { id:'mini-skirt', icon:'👗', name:'Mini jupe Y2K / cargo', desc:'Mini jupe taille basse style Y2K, cargo ou vinyle, coupe courte', tags:['Y2K','Femme'], buyMin:8, buyMax:18, sellMin:22, sellMax:46, platform:'Shein / Temu', sheinQ:'y2k mini skirt cargo low rise', temuQ:'mini skirt y2k basse', vintedQ:'mini jupe y2k basse', tips:'Associe à un baby tee pour pack. Tailles XS-S partent le plus vite.' },
-  { id:'bermuda-cargo', icon:'🩳', name:'Bermuda cargo', desc:'Short cargo multi-poches oversize, coupe large, style urbain', tags:['Streetwear','Été'], buyMin:12, buyMax:24, sellMin:28, sellMax:52, platform:'Shein / Temu', sheinQ:'cargo shorts baggy urban', temuQ:'bermuda cargo oversize', vintedQ:'short cargo oversize urbain', tips:'Photo en extérieur urbain = +30% d\'engagement. Tailles M-L les plus demandées.' },
-];
-
-function renderSourcingCards() {
-  return SOURCING_CATALOG.map(s => {
-    const midBuy = (s.buyMin + s.buyMax) / 2;
-    const midSell = (s.sellMin + s.sellMax) / 2;
-    const margin = Math.round((midSell - midBuy) / midBuy * 100);
-    const sq = encodeURIComponent(s.sheinQ);
-    const tq = encodeURIComponent(s.temuQ);
-    const vq = encodeURIComponent(s.vintedQ);
-    return `<article class="prop-card src-card">
-      <div class="src-header">
-        <div class="src-icon">${s.icon}</div>
-        <div class="src-name">${esc(s.name)}</div>
-        <div class="src-desc">${esc(s.desc)}</div>
-        <div class="src-tags">${s.tags.map(t => `<span class="chip chip-sourcing">${esc(t)}</span>`).join('')}</div>
-      </div>
-      <div class="src-prices">
-        <div class="src-price-box">
-          <span class="src-price-label">Achat ${esc(s.platform)}</span>
-          <span class="src-price-value buy">${s.buyMin} - ${s.buyMax}€</span>
-        </div>
-        <div class="src-price-box">
-          <span class="src-price-label">Revente Vinted</span>
-          <span class="src-price-value sell">${s.sellMin} - ${s.sellMax}€</span>
-        </div>
-        <div class="src-margin-badge">+${margin}%</div>
-      </div>
-      <div class="src-footer">
-        <p class="src-tips">${esc(s.tips)}</p>
-        <div class="src-links">
-          <button class="src-link" type="button" data-open-url="https://fr.shein.com/search?q=${sq}">Shein →</button>
-          <button class="src-link" type="button" data-open-url="https://www.temu.com/search_result.html?search_key=${tq}">Temu →</button>
-          <button class="src-link" type="button" data-open-url="https://www.vinted.fr/catalog?search_text=${vq}">Vinted →</button>
-        </div>
-      </div>
-    </article>`;
-  }).join('');
-}
-
-function renderPropositions() {
-  const tab = UI.propTab || 'all';
-  $$('#prop-tabs .tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pt === tab)));
-
-  if (tab === 'sourcing') {
-    $('#prop-scan-info').hidden = true;
-    $('#prop-list').innerHTML = renderSourcingCards();
-    return;
-  }
-
-  const info = $('#prop-scan-info');
-  if (scanBusy) {
-    info.hidden = false;
-    info.className = 'prop-scan-info';
-    info.innerHTML = `<span class="spin">↻</span> Scan en cours, 10 à 20 secondes…`;
-  } else {
-    info.hidden = true;
-  }
-
-  const list = (ST.proposals || []).filter(p => p.status !== 'dismissed');
-  if (!list.length) {
-    $('#prop-list').innerHTML = `<div style="color:var(--muted);font-size:14px;padding:32px 0;grid-column:1/-1;text-align:center">${
-      scanBusy ? '' : 'Clique Scanner pour découvrir des articles à revendre.'
-    }</div>`;
-    return;
-  }
-
-  $('#prop-list').innerHTML = list.map(p => {
-    const typeLabel = p.type === 'trend' ? 'Tendance' : 'Arbitrage';
-    const typeClass = p.type === 'trend' ? 'chip chip-trend' : 'chip chip-arb';
-    const margin = p.margin ? `+${int(p.margin)}%` : '';
-    const coverSrc = p.sourceImage || '';
-    const cover = coverSrc
-      ? `<img class="prop-cover" src="${esc(coverSrc)}" alt="${esc(p.title)}" loading="lazy" referrerpolicy="no-referrer">`
-      : `<div class="prop-cover-ph">${propIcon()}</div>`;
-
-    return `<article class="prop-card" data-prop-id="${esc(p.id)}">
-      ${cover}
-      <div class="prop-body">
-        <div class="prop-head">
-          <span class="${typeClass}">${esc(typeLabel)}</span>
-          ${p.category ? `<span class="chip" style="--c:var(--slate-2)">${esc(p.category)}</span>` : ''}
-        </div>
-        <h3 class="prop-title">${esc(p.title)}</h3>
-        ${p.reason ? `<p class="prop-reason">${esc(p.reason)}</p>` : ''}
-        ${p.sourceUrl ? `<div class="prop-source"><span class="chip chip-src">Vinted</span><a href="${esc(p.sourceUrl)}" target="_blank" rel="noopener noreferrer">${p.sourceSeller ? '@' + esc(p.sourceSeller) : 'voir l\'article'}</a>${p.sourcePrice ? ` · ${esc(eur(p.sourcePrice))}` : ''}</div>` : ''}
-        <div class="prop-prices">
-          <span class="prop-buy">~${esc(eur(p.buyPrice))}</span>
-          <span style="color:var(--faint)">→</span>
-          <span class="prop-sell">~${esc(eur(p.sellPrice))}</span>
-          ${margin ? `<span class="prop-margin">${esc(margin)}</span>` : ''}
-        </div>
-        <div class="prop-acts">
-          <button class="btn ghost" type="button" data-dismiss-prop="${esc(p.id)}" style="font-size:12px;padding:5px 10px">✕</button>
-          <button class="btn primary" type="button" data-prop-to-listing="${esc(p.id)}" style="flex:1">Créer annonce</button>
-        </div>
-      </div>
-    </article>`;
-  }).join('');
-}
-
-async function scanPropositions(type) {
-  if (scanBusy) return;
-  if (!isServer()) { toast("Le scan demande le serveur local : lance « npm start »."); return; }
-  scanBusy = true;
-  renderPropositions();
-  try {
-    const r = await fetch('api/propositions/scan', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ type }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
-    const existingMap = new Map((ST.proposals || []).map(p => [p.title.toLowerCase(), p]));
-    const now = Date.now();
-    let added = 0;
-    for (const item of [...(j.trends || []), ...(j.arbitrage || [])]) {
-      if (!item.title) continue;
-      const dup = existingMap.get(item.title.toLowerCase());
-      if (dup) {
-        if (item.sourceImage && !dup.sourceImage) { dup.sourceImage = item.sourceImage; dup.sourceUrl = item.sourceUrl; dup.sourceSeller = item.sourceSeller; dup.sourceSite = item.sourceSite; dup.sourcePrice = item.sourcePrice; }
-        continue;
-      }
-      ST.proposals.unshift({
-        id: uid(), type: j.trends && j.trends.includes(item) ? 'trend' : 'arbitrage',
-        title: item.title, category: item.category || 'autre', keywords: item.keywords || item.title,
-        buyPrice: item.buyPrice || 0, sellPrice: item.sellPrice || 0, margin: item.margin || 0,
-        reason: item.reason || '', aiPhotos: [], status: 'pending', createdAt: now,
-        sourceImage: item.sourceImage || '', sourceUrl: item.sourceUrl || '', sourceSeller: item.sourceSeller || '',
-        sourceSite: item.sourceSite || '', sourcePrice: item.sourcePrice || 0,
-      });
-      added++;
-    }
-    if (j.trendsError || j.arbitrageError) toast(`Scan partiel : ${j.trendsError || j.arbitrageError}`);
-    else toast(`${int(added)} proposition${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''}`);
-    if (added > 0) {
-      UI.propTab = 'all';
-      commit('listing', `Scan ${type} : ${int(added)} propositions`);
-    } else {
-      store.save();
-    }
-  } catch (e) {
-    toast('Scan impossible : ' + e.message);
-  } finally {
-    scanBusy = false;
-    renderPropositions();
-  }
-}
-
-async function generatePropositionImages(id) {
-  if (!isServer()) { toast("La génération demande le serveur local."); return; }
-  const p = (ST.proposals || []).find(x => x.id === id);
-  if (!p) return;
-  p.status = 'generating';
-  store.save();
-  renderPropositions();
-  try {
-    const prompt = `Professional fashion product photography, ${p.title}, ${p.category}, white background, studio lighting, high quality commercial photo, no people, flat lay or hanger presentation, detailed fabric`;
-    const r = await fetch('api/propositions/images', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ prompt }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
-    p.aiPhotos = j.urls || [];
-    p.status = 'ready';
-    commit('listing', `Photos générées : ${p.title}`);
-    toast('Photos générées !');
-  } catch (e) {
-    p.status = 'confirmed';
-    store.save();
-    renderPropositions();
-    toast('Génération impossible : ' + e.message);
-  }
-}
-
-function dismissProposition(id) {
-  const p = (ST.proposals || []).find(x => x.id === id);
-  if (!p) return;
-  p.status = 'dismissed';
-  commit('listing', `Proposition ignorée : ${p.title}`);
-  renderPropositions();
-}
-
-function restoreProposition(id) {
-  const p = (ST.proposals || []).find(x => x.id === id);
-  if (!p) return;
-  p.status = 'pending';
-  commit('listing', `Proposition restaurée : ${p.title}`);
-  renderPropositions();
-}
-
-function propositionToListing(id) {
-  const p = (ST.proposals || []).find(x => x.id === id);
-  if (!p) return;
-  if (needAccount()) return;
-  const l = {
-    id: uid(),
-    accountId: UI.acc || ST.accounts[0].id,
-    title: p.title,
-    category: p.category,
-    price: p.sellPrice || null,
-    cost: p.buyPrice || null,
-    status: 'draft',
-    publishedAt: null,
-    views: null,
-    favourites: null,
-    fees: 0,
-    photos: p.aiPhotos || [],
-    createdAt: Date.now(),
-    source: 'proposition',
-    proposalId: p.id,
-  };
-  ST.listings.push(l);
-  p.status = 'dismissed';
-  commit('listing', `Annonce créée depuis proposition : ${p.title}`, l.accountId);
-  toast('Annonce créée. Ouvre-la depuis la page Annonces pour compléter et publier.');
-  location.hash = '#annonces';
 }
 
 /* =====================================================================
@@ -1130,7 +1035,7 @@ function _vintedBuyUrl(url) {
 function snipeCardHtml(item, isFav) {
   const key = snipeItemKey(item);
   const fav = isFav || (ST.snipeFavorites || []).some(f => snipeItemKey(f) === key);
-  const imgHtml = item.image ? `<img src="${esc(item.image)}" alt="${esc(item.title)}" loading="lazy" referrerpolicy="no-referrer">` : '';
+  const imgHtml = item.image ? `<img src="${esc(item.image)}" alt="${esc(item.title)}" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add('si-loaded')" onerror="this.classList.add('si-loaded')">` : '';
   const newDot = item._new ? '<span class="snipe-new-dot">Nouveau</span>' : '';
   const tier = item._tier || '';
   const tierIcon = tier === 'fire' ? '🔥' : tier === 'hot' ? '⚡' : '';
@@ -1190,6 +1095,11 @@ function switchSnipeTab(tab) {
       clearInterval(_actIv); _actIv = null;
     }
   }
+  const histPane = $('#snipe-history-pane');
+  if (histPane) {
+    histPane.hidden = tab !== 'history';
+    if (tab === 'history') renderSnipeHistory();
+  }
   const clearFeed = $('#snipe-clear-feed');
   const clearFavs = $('#snipe-clear-favs');
   if (clearFeed) clearFeed.style.display = tab === 'live' && UI.snipeItems.length ? '' : 'none';
@@ -1204,6 +1114,235 @@ function renderSnipeFavs() {
   if (grid) grid.innerHTML = favs.length ? favs.map(item => snipeCardHtml(item, true)).join('') : '<div class="snipe-empty">Aucun favori pour l\'instant.</div>';
   const clearFavs = $('#snipe-clear-favs');
   if (clearFavs) clearFavs.style.display = favs.length && UI.snipeTab === 'favs' ? '' : 'none';
+}
+
+const _ORIG_TITLE = document.title;
+let _snipeNewCount = 0;
+
+function _snipeBumpBadge(n) {
+  if (UI.page === 'snipe') return;
+  _snipeNewCount += n;
+  document.title = `(${_snipeNewCount}) ${_ORIG_TITLE}`;
+}
+
+function _snipeResetBadge() {
+  _snipeNewCount = 0;
+  document.title = _ORIG_TITLE;
+}
+
+const _SNIPE_HISTORY_KEY = 'snipe-deal-history';
+const _SNIPE_HISTORY_MAX = 300;
+
+function _snipeSaveDealHistory(items) {
+  const deals = items.filter(it => it._profitPct > 0);
+  if (deals.length) {
+    try {
+      const existing = JSON.parse(localStorage.getItem(_SNIPE_HISTORY_KEY) || '[]');
+      const merged = [...deals.map(it => ({ ...it, _savedAt: Date.now() })), ...existing].slice(0, _SNIPE_HISTORY_MAX);
+      localStorage.setItem(_SNIPE_HISTORY_KEY, JSON.stringify(merged));
+    } catch {}
+  }
+}
+
+function renderSnipeHistory() {
+  const wrap = $('#snipe-history-content');
+  if (!wrap) return;
+  let items = [];
+  try { items = JSON.parse(localStorage.getItem(_SNIPE_HISTORY_KEY) || '[]'); } catch {}
+  if (!items.length) { wrap.innerHTML = '<div class="snipe-empty">Aucun deal enregistré pour l\'instant. Les articles avec marge positive apparaissent ici.</div>'; return; }
+  const clearBtn = `<div style="padding:8px 0 12px;text-align:right"><button onclick="localStorage.removeItem('${_SNIPE_HISTORY_KEY}');renderSnipeHistory()" style="background:none;border:1px solid var(--line-2);color:var(--muted);font:500 12px var(--font);padding:4px 10px;border-radius:6px;cursor:pointer">Vider</button></div>`;
+  wrap.innerHTML = clearBtn + `<div class="snipe-grid">${items.map(it => snipeCardHtml(it, false)).join('')}</div>`;
+}
+
+/* ---- Auto-buy ---- */
+let _autoBuyBusy = false;
+
+function _showAutoBuyModal(onAccept) {
+  let modal = $('#autobuywarn-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'autobuywarn-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)';
+    modal.innerHTML = `
+      <div style="max-width:400px;width:90%;border-radius:22px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.75);animation:ab-pop .22s cubic-bezier(.34,1.56,.64,1) both">
+        <div style="background:linear-gradient(145deg,#e53e3e,#c53030);padding:34px 28px;display:flex;flex-direction:column;align-items:center;gap:14px">
+          <div style="width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <span style="font:700 18px/1.2 var(--font);color:#fff;letter-spacing:-.01em">Attention !</span>
+        </div>
+        <div style="background:var(--bg);padding:26px 28px 28px">
+          <p style="font-size:13.5px;color:var(--text-2);line-height:1.65;margin:0 0 14px;text-align:center">Ce mode déclenche une <b style="color:var(--text)">transaction Vinted automatique</b> dès qu'un deal est détecté. Tu dois confirmer le paiement toi-même.</p>
+          <ul style="font-size:12.5px;color:var(--muted);line-height:1.9;margin:0 0 22px;padding-left:18px">
+            <li>Risque d'achats non voulus si un faux deal passe</li>
+            <li>Vinted peut restreindre les comptes très actifs</li>
+            <li>Aucune garantie de succès sur chaque item</li>
+            <li>Tu agis entièrement à tes risques et périls</li>
+          </ul>
+          <div style="display:flex;gap:10px">
+            <button id="autobuywarn-accept" style="flex:1;padding:12px;border-radius:12px;border:none;background:#dc2626;color:#fff;font:700 13.5px var(--font);cursor:pointer;transition:background .15s">J'accepte — activer</button>
+            <button id="autobuywarn-decline" style="flex:1;padding:12px;border-radius:12px;border:1.5px solid var(--line-2);background:transparent;color:var(--text-2);font:600 13.5px var(--font);cursor:pointer;transition:background .15s">Décliner</button>
+          </div>
+        </div>
+      </div>
+      <style>@keyframes ab-pop{from{opacity:0;transform:scale(.88) translateY(12px)}to{opacity:1;transform:none}}</style>`;
+    document.body.appendChild(modal);
+  }
+  modal.hidden = false;
+  modal.querySelector('#autobuywarn-accept').onclick = () => { modal.hidden = true; onAccept(); };
+  modal.querySelector('#autobuywarn-decline').onclick = () => {
+    modal.hidden = true;
+    if ($('#set-autobuy-toggle')) $('#set-autobuy-toggle').checked = false;
+  };
+}
+
+async function _autoBuyTrigger(item) {
+  if (_autoBuyBusy) return;
+  const ab = ST.autoBuy || {};
+  if (!ab.enabled) return;
+  if (item.price > (ab.maxPrice || 50)) return;
+  if ((item._profitPct || 0) < (ab.minProfitPct || 0)) return;
+  const urlM = (item.url || '').match(/\/(\d{6,})/);
+  if (!urlM) return;
+  _autoBuyBusy = true;
+  toast(`Auto-achat : ${item.title || item.url} — initiation…`);
+  try {
+    const r = await fetch('/api/buyer/auto-buy', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemId: urlM[1], maxPrice: ab.maxPrice }) });
+    const d = await r.json();
+    if (d.checkoutUrl) {
+      window.open(d.checkoutUrl, '_blank', 'noopener');
+      toast(`Auto-achat : page de paiement ouverte — ${item.title || urlM[1]}`);
+    } else {
+      toast('Auto-achat : ' + (d.error || 'échec'));
+    }
+  } catch (e) { toast('Auto-achat erreur réseau : ' + e.message); }
+  finally { _autoBuyBusy = false; }
+}
+
+function _autoBuyCheck(items) {
+  const ab = ST.autoBuy || {};
+  if (!ab.enabled || !items.length) return;
+  const deal = items.find(it => it._profitPct > 0 && it.price <= (ab.maxPrice || 50) && it._profitPct >= (ab.minProfitPct || 0));
+  if (deal) _autoBuyTrigger(deal);
+}
+
+/* ---- Automatisations Vinted ---- */
+let _bumpIv = null, _offerPollIv = null, _sellerWatchIv = null;
+const _sellerWatchSeen = new Map(); // sellerId -> last seen timestamp
+
+async function _vtPost(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  return r.json();
+}
+
+async function _vtGet(path) {
+  const r = await fetch(path);
+  return r.json();
+}
+
+async function _autoActionsCheck(items) {
+  const am = ST.automations || {};
+  for (const item of items) {
+    const urlM = (item.url || '').match(/\/(\d{6,})/);
+    if (!urlM) continue;
+    const itemId = urlM[1];
+
+    if (am.favourite?.enabled) {
+      _vtPost('/api/vinted/favourite', { itemId }).catch(() => {});
+    }
+
+    if (am.offer?.enabled) {
+      const offerPrice = +(item.price * (1 - (am.offer.pctBelow || 15) / 100)).toFixed(2);
+      if (offerPrice > 0) {
+        _vtPost('/api/vinted/offer', { itemId, price: offerPrice })
+          .then(d => { if (d.ok) toast(`Offre envoyée : ${offerPrice}€ sur ${item.title || itemId}`); })
+          .catch(() => {});
+      }
+    }
+
+    if (am.message?.enabled && am.message.template) {
+      _vtPost('/api/vinted/message', { itemId, body: am.message.template })
+        .then(d => { if (d.ok) toast(`Message envoyé : ${item.title || itemId}`); })
+        .catch(() => {});
+    }
+  }
+}
+
+async function _startBumpPoll() {
+  if (_bumpIv) return;
+  const am = ST.automations || {};
+  const run = async () => {
+    if (!am.bump?.enabled) return;
+    try {
+      const { items } = await _vtGet('/api/vinted/my-items');
+      if (!Array.isArray(items)) return;
+      let bumped = 0;
+      for (const it of items) {
+        const d = await _vtPost('/api/vinted/bump', { itemId: it.id });
+        if (d.ok) bumped++;
+      }
+      if (bumped) toast(`Auto-bump : ${bumped} annonce(s) remontées`);
+    } catch {}
+  };
+  await run();
+  const intervalMs = ((ST.automations?.bump?.intervalMin || 60) * 60 * 1000);
+  _bumpIv = setInterval(run, intervalMs);
+}
+
+function _stopBumpPoll() { clearInterval(_bumpIv); _bumpIv = null; }
+
+async function _startOfferPoll() {
+  if (_offerPollIv) return;
+  const run = async () => {
+    const am = ST.automations || {};
+    if (!am.acceptOffer?.enabled) return;
+    try {
+      const { negotiations } = await _vtGet('/api/vinted/offers-received');
+      if (!Array.isArray(negotiations)) return;
+      for (const neg of negotiations) {
+        const offerPrice = parseFloat(neg.price_numeric || neg.price || 0);
+        if (offerPrice >= (am.acceptOffer.minPrice || 0)) {
+          const d = await _vtPost('/api/vinted/accept-offer', { negotiationId: neg.id });
+          if (d.ok) toast(`Offre acceptée : ${offerPrice}€ — ${neg.item?.title || neg.id}`);
+        }
+      }
+    } catch {}
+  };
+  await run();
+  _offerPollIv = setInterval(run, 90000);
+}
+
+function _stopOfferPoll() { clearInterval(_offerPollIv); _offerPollIv = null; }
+
+async function _startSellerWatch() {
+  if (_sellerWatchIv) return;
+  const run = async () => {
+    const am = ST.automations || {};
+    if (!am.sellerWatch?.enabled) return;
+    const sellers = am.sellerWatch.sellers || [];
+    for (const sellerId of sellers) {
+      const since = _sellerWatchSeen.get(sellerId) || (Date.now() - 3600000);
+      try {
+        const { items } = await _vtGet(`/api/vinted/seller-items?sellerId=${encodeURIComponent(sellerId)}&since=${since}`);
+        if (Array.isArray(items) && items.length) {
+          _sellerWatchSeen.set(sellerId, Date.now());
+          items.forEach(it => toast(`Nouveau : vendeur ${sellerId} — ${it.title} ${it.price}€`));
+          _autoActionsCheck(items.map(it => ({ ...it, url: it.url || `https://www.vinted.fr/items/${it.id}` })));
+        }
+      } catch {}
+    }
+  };
+  await run();
+  _sellerWatchIv = setInterval(run, 120000);
+}
+
+function _stopSellerWatch() { clearInterval(_sellerWatchIv); _sellerWatchIv = null; }
+
+function _syncAutomationPolls() {
+  const am = ST.automations || {};
+  if (am.bump?.enabled) _startBumpPoll(); else _stopBumpPoll();
+  if (am.acceptOffer?.enabled) _startOfferPoll(); else _stopOfferPoll();
+  if (am.sellerWatch?.enabled) _startSellerWatch(); else _stopSellerWatch();
 }
 
 let _snipeFeedHovered = false;
@@ -1248,6 +1387,13 @@ const _CLOTHING_RE = {
   'sac':            /\bsac\b|\bbag\b|backpack|tote|sacoche/i,
   'accessoire':     /ceinture|bijou|chapeau|bonnet|casquette|lunette|montre/i,
   'maillot de foot':/maillot|jersey/i,
+  'console':        /console|playstation|\bps4\b|\bps5\b|\bxbox\b|nintendo|switch|gameboy/i,
+  'jeu vidéo':      /jeu vid|video game|\bgame\b|jeux? ps|jeux? xbox|jeux? switch|jeux? pc/i,
+  'téléphone':      /iphone|samsung|téléphone|smartphone|huawei|pixel|oneplus|oppo/i,
+  'informatique':   /laptop|macbook|ordinateur|pc portable|tablette|ipad|clavier|souris/i,
+  'électroménager': /aspirateur|cafetière|machine à laver|four|frigo|réfrigérateur|airfryer|robot/i,
+  'livre':          /\blivre\b|roman|manga|bd|bande dessinée|comics/i,
+  'sport':          /vélo|trottinette|raquette|haltère|skateboard|surf|snowboard/i,
 };
 
 const _CLOTHING_QUERIES = {
@@ -1263,6 +1409,13 @@ const _CLOTHING_QUERIES = {
   'sac':            ['sac', 'sacoche', 'bag'],
   'accessoire':     ['casquette', 'bonnet', 'ceinture'],
   'maillot de foot':['maillot', 'jersey'],
+  'console':        ['console', 'playstation', 'xbox', 'nintendo switch'],
+  'jeu vidéo':      ['jeu vidéo', 'jeux ps4', 'jeux xbox', 'jeux switch'],
+  'téléphone':      ['iphone', 'samsung', 'smartphone'],
+  'informatique':   ['ordinateur', 'laptop', 'macbook', 'tablette'],
+  'électroménager': ['aspirateur', 'cafetière', 'airfryer', 'robot cuisine'],
+  'livre':          ['livre', 'manga', 'roman', 'bande dessinée'],
+  'sport':          ['vélo', 'trottinette', 'skateboard'],
 };
 
 function renderSnipeFeed() {
@@ -1730,6 +1883,7 @@ function _syncStartBtn() {
 }
 
 function renderSnipe() {
+  _snipeResetBadge();
   renderSnipeQueries();
   renderSnipeFilters();
   const mp = $('#snipe-max-price');
@@ -1813,6 +1967,7 @@ async function _snipeFreshScan() {
     _accBrandStats(_freshNew);
     _freshNew.forEach(it => UI.snipeItems.push(it));
     UI.snipeLastScan = Date.now();
+    if (_freshNew.length) { _snipeSaveDealHistory(_freshNew); _snipeBumpBadge(_freshNew.length); _autoBuyCheck(_freshNew); _autoActionsCheck(_freshNew); }
   } catch { /* ignore */ } finally {
     _snipeFreshBusy = false;
     if (UI.page === 'snipe') { renderSnipeFeed(); renderSnipeStatusBar(); }
@@ -1874,6 +2029,10 @@ async function _snipeRollOnce() {
       const _rest = _combined.filter(it => !(it._profitPct > 0));
       UI.snipeItems = [..._profit, ..._rest].slice(0, 300);
       UI.snipeLastScan = Date.now();
+      _snipeSaveDealHistory(toAdd);
+      _snipeBumpBadge(toAdd.length);
+      _autoBuyCheck(toAdd);
+      _autoActionsCheck(toAdd);
       if (UI.page === 'snipe') { renderSnipeFeed(); renderSnipeStatusBar(); }
     }
   } catch (e) { /* ignore */ } finally {
@@ -2224,7 +2383,7 @@ function renderLive() {
 let _finderBusy = false;
 let _finderLastData = null;
 let _finderLastQ = '';
-let _finderFilters = {};
+let _finderFilters = { sort: 'pop', price: '', agent: '', cat: '' };
 let _finderView = 'grid';
 
 function finderSkeleton() {
@@ -2237,6 +2396,8 @@ function renderFinder() {
   const btn = $('#finder-btn');
   const res = $('#finder-results');
   if (!inp || !btn || !res) return;
+  const sec = $('[data-view="finder"]');
+  if (sec) { sec.classList.remove('finder-entered'); requestAnimationFrame(() => requestAnimationFrame(() => sec.classList.add('finder-entered'))); }
 
   const tendancesDiv = $('#finder-tendances');
   if (tendancesDiv && !tendancesDiv._bound) {
@@ -2281,6 +2442,10 @@ function renderFinder() {
     btn.addEventListener('click', () => run());
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
 
+    const FF_LABELS = { sort: 'Popularité', agent: 'Agent', price: 'Prix max', cat: 'Catégorie' };
+    const FF_BTNS = { sort: $('#ff-sort-btn'), agent: $('#ff-agent-btn'), price: $('#ff-price-btn'), cat: $('#ff-cat-btn') };
+    const FF_MENUS = { sort: $('#ff-sort-menu'), agent: $('#ff-agent-menu'), price: $('#ff-price-menu'), cat: $('#ff-cat-menu') };
+
     const svgClock = `<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="6" cy="6" r="4.5"/><path d="M6 3.5v2.75L7.5 8"/></svg>`;
     const renderHistory = () => {
       const hDiv = $('#finder-history');
@@ -2304,6 +2469,41 @@ function renderFinder() {
       } catch { hDiv.innerHTML = ''; }
     };
     renderHistory();
+
+    const closeAllMenus = () => Object.values(FF_MENUS).forEach(m => m && (m.hidden = true));
+
+    Object.entries(FF_BTNS).forEach(([key, btn]) => {
+      if (!btn) return;
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const menu = FF_MENUS[key];
+        const wasHidden = menu.hidden;
+        closeAllMenus();
+        menu.hidden = !wasHidden;
+      });
+    });
+
+    document.addEventListener('click', e => {
+      const item = e.target.closest('.ff-dd-item');
+      if (item) {
+        const key = item.dataset.key;
+        const val = item.dataset.val;
+        _finderFilters[key] = val;
+        FF_MENUS[key].querySelectorAll('.ff-dd-item').forEach(i => i.classList.toggle('active', i.dataset.val === val));
+        const label = item.textContent.trim();
+        const btn = FF_BTNS[key];
+        if (btn) {
+          const svg = btn.querySelector('svg');
+          btn.textContent = val ? label : FF_LABELS[key];
+          if (svg) btn.appendChild(svg);
+          btn.classList.toggle('active', !!val);
+        }
+        closeAllMenus();
+        if (_finderLastData) renderFinderResults(_finderLastData, _finderLastQ);
+        return;
+      }
+      if (!e.target.closest('.ff-pill-wrap')) closeAllMenus();
+    });
 
     const camBtn = $('#finder-cam-btn');
     const imgInput = $('#finder-img-input');
@@ -2371,7 +2571,17 @@ function renderFinderResults(data, q) {
     return 'fp-tag-default';
   };
 
-  const sorted = [...products].sort((a,b) => (b.rating||4)-(a.rating||4));
+  const { sort: fSort, price: fPrice, agent: fAgent, cat: fCat } = _finderFilters;
+
+  let filtered = [...products];
+  if (fPrice) filtered = filtered.filter(p => !p.price_min || p.price_min <= Number(fPrice));
+  if (fCat) filtered = filtered.filter(p => Array.isArray(p.tags) && p.tags.some(t => (t||'').toLowerCase().includes(fCat.toLowerCase())));
+
+  const sortFn = fSort === 'price-asc' ? (a,b) => (a.price_min||0)-(b.price_min||0)
+    : fSort === 'price-desc' ? (a,b) => (b.price_min||0)-(a.price_min||0)
+    : fSort === 'rating' ? (a,b) => (b.rating||4)-(a.rating||4)
+    : (a,b) => (b.rating||4)-(a.rating||4);
+  const sorted = filtered.sort(sortFn);
 
   const copySvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
 
@@ -2443,60 +2653,39 @@ function renderFinderResults(data, q) {
     vtGrid.addEventListener('click', () => { _finderView='grid'; grid.classList.remove('lv'); vtGrid.classList.add('on'); vtList.classList.remove('on'); });
     vtList.addEventListener('click', () => { _finderView='list'; grid.classList.add('lv'); vtList.classList.add('on'); vtGrid.classList.remove('on'); });
   }
-  if (grid) {
-    grid.querySelectorAll('.fp-card').forEach(card => {
-      const priceEl = card.querySelector('.fp-price');
-      if (!priceEl) return;
-      const m = priceEl.textContent.match(/\d+/);
-      if (!m) return;
-      const target = parseInt(m[0], 10);
-      const prefix = priceEl.textContent.startsWith('$') ? '$' : '';
-      const delay = parseFloat(card.style.getPropertyValue('--i') || 0) * 70 + 260;
-      setTimeout(() => {
-        const dur = 600, start = performance.now();
-        const tick = t => {
-          const p = Math.min((t - start) / dur, 1);
-          const e = 1 - Math.pow(1 - p, 3);
-          priceEl.textContent = prefix + Math.round(target * e);
-          if (p < 1) requestAnimationFrame(tick);
-          else priceEl.textContent = prefix + target;
-        };
-        requestAnimationFrame(tick);
-      }, delay);
-    });
+
+  const catMenu = $('#ff-cat-menu');
+  const catWrap = $('#ff-cat-wrap');
+  if (catMenu && catWrap) {
+    const cats = [...new Set(sorted.flatMap(p => Array.isArray(p.tags) ? p.tags.filter(t => t && t.length > 1) : []))].slice(0,10);
+    if (cats.length) {
+      catWrap.hidden = false;
+      catMenu.innerHTML = `<button class="ff-dd-item${!_finderFilters.cat?' active':''}" data-key="cat" data-val="">Toutes catégories</button>`
+        + cats.map(c => `<button class="ff-dd-item${_finderFilters.cat===c?' active':''}" data-key="cat" data-val="${esc(c)}">${esc(c)}</button>`).join('');
+    }
   }
 
+  const agentCounts = {};
+  sorted.forEach(r => { (Array.isArray(r.agentSites)?r.agentSites:[]).forEach(a => { agentCounts[a.name] = (agentCounts[a.name]||0)+1; }); });
+  const agMenu = $('#ff-agent-menu');
+  if (agMenu) {
+    agMenu.querySelectorAll('.ff-dd-item[data-val]').forEach(item => {
+      const val = item.dataset.val;
+      if (val && agentCounts[val] != null) {
+        const img = item.querySelector('img');
+        item.textContent = `${val} (${agentCounts[val]})`;
+        if (img) item.prepend(img);
+      }
+    });
+  }
 }
 
-let _prevPage = null;
 function render() {
   prepare();
   fillSelect($('#acc-sel'), accOptions(UI.acc, 'Tous les comptes'));
   if (UI.acc && !accById(UI.acc)) UI.acc = null;
   $('#acc-sel').value = UI.acc || '';
-  const pageChanged = UI.page !== _prevPage;
-  if (pageChanged) {
-    const outEl = _prevPage ? $('[data-view="' + _prevPage + '"]') : null;
-    const inEl = $('[data-view="' + UI.page + '"]');
-    $$('[data-view]').forEach(v => { if (v !== outEl && v !== inEl) v.hidden = true; });
-    if (outEl && !outEl.hidden) {
-      outEl.classList.remove('pg-in');
-      outEl.classList.add('pg-out');
-      setTimeout(() => { outEl.hidden = true; outEl.classList.remove('pg-out'); }, 220);
-    }
-    if (inEl) {
-      inEl.hidden = false;
-      inEl.classList.remove('pg-out');
-      requestAnimationFrame(() => {
-        inEl.classList.remove('pg-in');
-        void inEl.offsetHeight;
-        inEl.classList.add('pg-in');
-      });
-    }
-    _prevPage = UI.page;
-  } else {
-    $$('[data-view]').forEach(v => { v.hidden = v.dataset.view !== UI.page; });
-  }
+  $$('[data-view]').forEach(v => { v.hidden = v.dataset.view !== UI.page; });
   $$('.nav a').forEach(a => { if (a.dataset.page === UI.page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (UI.page !== 'live') stopLive();
   if (UI.page === 'dashboard') renderDashboard();
@@ -2504,12 +2693,11 @@ function render() {
   else if (UI.page === 'ventes') renderVentes();
   else if (UI.page === 'annonces') renderAnnonces();
   else if (UI.page === 'snipe') renderSnipe();
-  else if (UI.page === 'propositions') renderPropositions();
   else if (UI.page === 'comptes') renderComptes();
   else if (UI.page === 'reglages') renderReglages();
   else if (UI.page === 'finder') renderFinder();
 }
-const PAGES = { '': 'dashboard', live: 'live', ventes: 'ventes', annonces: 'annonces', snipe: 'snipe', finder: 'finder', propositions: 'propositions', comptes: 'comptes', reglages: 'reglages', sync: 'comptes' };
+const PAGES = { '': 'dashboard', live: 'live', ventes: 'ventes', annonces: 'annonces', snipe: 'snipe', finder: 'finder', comptes: 'comptes', reglages: 'reglages', sync: 'comptes' };
 function route() {
   const h = location.hash.replace('#', '');
   UI.page = PAGES[h] || 'dashboard';
@@ -3604,7 +3792,14 @@ document.addEventListener('click', e => {
   if (sfClothing) {
     const f = ST.snipeFilters = ST.snipeFilters || {};
     const val = sfClothing.dataset.sfClothing;
-    f.clothing = f.clothing === val ? '' : val;
+    const _TECH_TYPES = new Set(['console','jeu vidéo','téléphone','informatique','électroménager','livre','sport']);
+    const wasVal = f.clothing;
+    f.clothing = wasVal === val ? '' : val;
+    if (_TECH_TYPES.has(f.clothing)) {
+      if (!(f.catalogIds || []).includes(139)) f.catalogIds = [...(f.catalogIds || []).filter(x => x !== 139), 139];
+    } else if (_TECH_TYPES.has(wasVal)) {
+      f.catalogIds = (f.catalogIds || []).filter(x => x !== 139);
+    }
     store.save();
     if (UI.page === 'snipe') {
       renderSnipeFilters();
@@ -3624,29 +3819,6 @@ document.addEventListener('click', e => {
     if (panel) { panel.hidden = true; }
     $$('[data-vt-panel="price"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
     if (UI.page === 'snipe') renderSnipeFilters();
-    return;
-  }
-
-  const scanBtn = e.target.closest('[data-scan-type]');
-  if (scanBtn) { scanPropositions(scanBtn.dataset.scanType); return; }
-  const ptab = e.target.closest('[data-pt]');
-  if (ptab) { UI.propTab = ptab.dataset.pt; renderPropositions(); return; }
-  const openUrl = e.target.closest('[data-open-url]');
-  if (openUrl) { window.open(openUrl.dataset.openUrl, '_blank', 'noopener,noreferrer'); return; }
-  const confirmBtn = e.target.closest('[data-confirm-prop]');
-  if (confirmBtn) { const p = (ST.proposals || []).find(x => x.id === confirmBtn.dataset.confirmProp); if (p) { p.status = 'confirmed'; commit('listing', `Proposition confirmée : ${p.title}`); renderPropositions(); } return; }
-  const genBtn = e.target.closest('[data-gen-images]');
-  if (genBtn) { generatePropositionImages(genBtn.dataset.genImages); return; }
-  const dismissBtn = e.target.closest('[data-dismiss-prop]');
-  if (dismissBtn) { dismissProposition(dismissBtn.dataset.dismissProp); return; }
-  const restoreBtn = e.target.closest('[data-restore-prop]');
-  if (restoreBtn) { restoreProposition(restoreBtn.dataset.restoreProp); return; }
-  const toListing = e.target.closest('[data-prop-to-listing]');
-  if (toListing) { propositionToListing(toListing.dataset.propToListing); return; }
-  if (e.target.id === 'prop-clear-dismissed') {
-    ST.proposals = (ST.proposals || []).filter(p => p.status !== 'dismissed');
-    commit('delete', 'Propositions ignorées supprimées');
-    renderPropositions();
     return;
   }
 
@@ -3742,19 +3914,58 @@ const _themeGrid = $('#theme-grid');
 if (_themeGrid) _themeGrid.addEventListener('click', e => {
   const b = e.target.closest('[data-theme-set]');
   if (!b) return;
-  applyTheme(b.dataset.themeSet);
-  store.save();
+  // fondu fluide entre deux thèmes (API View Transitions, sinon bascule directe)
+  const set = () => { applyTheme(b.dataset.themeSet); store.save(); }; // sauvegarde après application : le callback du fondu est asynchrone
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(set);
+  else set();
 });
-let _regCat = 'apparence';
+let _regCat = (() => { try { return localStorage.getItem('vd-reg-cat') || 'apparence'; } catch { return 'apparence'; } })();
+let _regShown = null;
 function applyRegCat(cat) {
   _regCat = cat || 'apparence';
+  try { localStorage.setItem('vd-reg-cat', _regCat); } catch { /* ignoré */ }
   $$('[data-reg-tab]').forEach(t => t.classList.toggle('active', t.dataset.regTab === _regCat));
-  $$('[data-reg-cat]').forEach(p => p.classList.toggle('reg-hidden', p.dataset.regCat !== _regCat));
+  const changed = _regShown !== _regCat;
+  let i = 0;
+  $$('[data-reg-cat]').forEach(p => {
+    const on = p.dataset.regCat === _regCat;
+    p.classList.toggle('reg-hidden', !on);
+    if (on && changed) { p.classList.remove('reg-in'); void p.offsetWidth; p.style.setProperty('--i', i++); p.classList.add('reg-in'); } // entrée en cascade, seulement au changement d'onglet
+  });
+  _regShown = _regCat;
+  regInk(!changed);
+  regSync();
+}
+/* soulignement animé qui glisse vers l'onglet actif */
+function regInk(still) {
+  const bar = $('#reg-tabs'), ink = bar && bar.querySelector('.reg-ink'), t = bar && bar.querySelector('.reg-tab.active');
+  if (!ink || !t || !t.offsetWidth) { if (bar) bar.classList.remove('has-ink'); return; }
+  bar.classList.toggle('ink-still', !!still || !bar.classList.contains('has-ink'));
+  ink.style.width = t.offsetWidth + 'px';
+  ink.style.transform = 'translateX(' + t.offsetLeft + 'px)';
+  bar.classList.add('has-ink');
+  if (bar.classList.contains('ink-still')) requestAnimationFrame(() => bar.classList.remove('ink-still'));
+}
+addEventListener('resize', () => regInk(true));
+/* badges « thème / style actif » + aperçu du style de graphique */
+function regSync() {
+  const th = document.querySelector('[data-theme-set].active'), ch = document.querySelector('[data-chart-set].active');
+  const tb = document.getElementById('reg-theme-badge'), cb = document.getElementById('reg-chart-badge'), sp = document.getElementById('reg-spark');
+  if (tb) tb.textContent = th ? th.textContent.trim() : '';
+  if (cb) cb.textContent = ch ? ch.textContent.trim() : '';
+  if (sp && ch && sp.dataset.k !== ch.dataset.chartSet) { sp.dataset.k = ch.dataset.chartSet; sp.innerHTML = ch.querySelector('svg').outerHTML; }
 }
 const _regTabs = $('#reg-tabs');
 if (_regTabs) _regTabs.addEventListener('click', e => {
   const b = e.target.closest('[data-reg-tab]');
   if (b) applyRegCat(b.dataset.regTab);
+});
+const _scrollAnim = $('#set-scroll-anim');
+if (_scrollAnim) _scrollAnim.addEventListener('change', () => {
+  ST.settings = ST.settings || {};
+  ST.settings.scrollAnim = _scrollAnim.checked;
+  store.save();
+  srUpdate();
 });
 const _chartGrid = $('#chart-style-grid');
 if (_chartGrid) _chartGrid.addEventListener('click', e => {
@@ -3764,6 +3975,7 @@ if (_chartGrid) _chartGrid.addEventListener('click', e => {
   ST.settings.chartStyle = b.dataset.chartSet;
   store.save();
   $$('[data-chart-set]').forEach(x => x.classList.toggle('active', x.dataset.chartSet === b.dataset.chartSet));
+  regSync();
   render();
 });
 $('#settings-form').addEventListener('submit', e => {
@@ -3831,6 +4043,58 @@ if (_fBackup) _fBackup.addEventListener('submit', e => {
   _lss('vd-backup-count', $('#set-backup-count').value);
   toast('Nombre de sauvegardes enregistré');
 });
+const _fAutomations = $('#settings-form-automations');
+if (_fAutomations) _fAutomations.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!ST.automations) ST.automations = {};
+  const am = ST.automations;
+  am.offer.enabled     = !!$('#auto-offer-toggle')?.checked;
+  am.offer.pctBelow    = clamp(+$('#auto-offer-pct')?.value || 15, 1, 80);
+  am.message.enabled   = !!$('#auto-message-toggle')?.checked;
+  am.message.template  = $('#auto-message-tpl')?.value || '';
+  am.favourite.enabled = !!$('#auto-favourite-toggle')?.checked;
+  am.bump.enabled      = !!$('#auto-bump-toggle')?.checked;
+  am.bump.intervalMin  = clamp(+$('#auto-bump-interval')?.value || 60, 15, 1440);
+  am.acceptOffer.enabled  = !!$('#auto-accept-toggle')?.checked;
+  am.acceptOffer.minPrice = clamp(+$('#auto-accept-min')?.value || 10, 0, 9999);
+  am.sellerWatch.enabled  = !!$('#auto-seller-toggle')?.checked;
+  am.sellerWatch.sellers  = ($('#auto-seller-ids')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+  am.feedback.enabled     = !!$('#auto-feedback-toggle')?.checked;
+  am.feedback.template    = $('#auto-feedback-tpl')?.value || '';
+  store.save();
+  _syncAutomationPolls();
+  toast('Automatisations enregistrées');
+});
+
+const _fAutoBuy = $('#settings-form-autobuy');
+if (_fAutoBuy) _fAutoBuy.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!ST.autoBuy) ST.autoBuy = {};
+  ST.autoBuy.maxPrice = clamp(parseNum($('#set-autobuy-maxprice').value) || 50, 1, 9999);
+  ST.autoBuy.minProfitPct = clamp(parseNum($('#set-autobuy-minprofit').value) || 0, 0, 500);
+  store.save();
+  toast('Auto-achat : paramètres enregistrés');
+});
+
+const _abToggle = $('#set-autobuy-toggle');
+if (_abToggle) _abToggle.addEventListener('change', e => {
+  if (e.target.checked) {
+    e.target.checked = false;
+    _showAutoBuyModal(() => {
+      if (!ST.autoBuy) ST.autoBuy = {};
+      ST.autoBuy.enabled = true;
+      e.target.checked = true;
+      store.save();
+      toast('Auto-achat activé');
+    });
+  } else {
+    if (!ST.autoBuy) ST.autoBuy = {};
+    ST.autoBuy.enabled = false;
+    store.save();
+    toast('Auto-achat désactivé');
+  }
+});
+
 function _refreshBuyerStatus() {
   const st = $('#set-buyer-status'); if (!st) return;
   const logoutBtn = $('#set-buyer-logout-btn');
@@ -3998,6 +4262,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) _sni
   READY = true;
   route();
   while (pendingMsgs.length) handleSyncMessage(pendingMsgs.shift());
+  _syncAutomationPolls();
   if (ST.snipeAutoEnabled && isServer()) {
     const hasQ = (ST.snipeQueries || []).filter(x => x).length > 0 || ((ST.snipeFilters || {}).brands || []).length > 0;
     _snipeAllIn = !hasQ;
@@ -4005,5 +4270,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) _sni
     _syncStartBtn();
   }
   window.__dashboard = { get state() { return ST; }, mergeSync, importSalesCSV, store, syncCode };
+
+  document.querySelectorAll('.tog-track').forEach(track => {
+    track.addEventListener('click', e => {
+      e.stopPropagation();
+      const inp = track.closest('.tog')?.querySelector('.tog-inp');
+      if (inp) { inp.checked = !inp.checked; inp.dispatchEvent(new Event('change', { bubbles: true })); }
+    });
+  });
 })();
 })();

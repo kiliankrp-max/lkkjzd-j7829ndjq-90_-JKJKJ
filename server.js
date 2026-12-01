@@ -17,23 +17,23 @@ const crypto = require('crypto');
 const dns = require('dns').promises;
 const net = require('net');
 const ai = require('./ai');
+const tenant = require('./lib/tenant');
+const authMod = require('./lib/auth');
+const billing = require('./lib/billing');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || (process.env.PORT ? '0.0.0.0' : '127.0.0.1');
+const PUBLIC_MODE = HOST !== '127.0.0.1' && HOST !== 'localhost';
+const SECURE_COOKIE = process.env.SECURE_COOKIE === '1' || /^https:/i.test(process.env.PUBLIC_URL || '');
 const ROOT = path.join(__dirname, 'public');
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const DB = path.join(DATA_DIR, 'db.json');
-const CONFIG = path.join(DATA_DIR, 'config.json');
-const BACKUPS = path.join(DATA_DIR, 'backups');
-const PHOTOS = path.join(DATA_DIR, 'photos');
+const DATA_DIR = tenant.ROOT;
 const MAX_STATE = 50 * 1024 * 1024;
 const MAX_PHOTO = 15 * 1024 * 1024;
 const MAX_AI = 40 * 1024 * 1024;
 const BACKUP_EVERY_MS = 10 * 60 * 1000;
 const BACKUP_KEEP = 30;
 
-fs.mkdirSync(BACKUPS, { recursive: true });
-fs.mkdirSync(PHOTOS, { recursive: true });
+fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -70,22 +70,27 @@ async function readJSON(req, max) {
   try { return JSON.parse(await readBody(req, max)); } catch (e) { if (e.status) throw e; throw Object.assign(new Error('JSON invalide'), { status: 400 }); }
 }
 
-/* ---------- données ---------- */
-let lastBackup = 0;
-function backupPrevious() {
-  if (Date.now() - lastBackup < BACKUP_EVERY_MS || !fs.existsSync(DB)) return;
-  lastBackup = Date.now();
+/* ---------- donnees par utilisateur ---------- */
+const lastBackup = new Map();
+function backupPrevious(uid) {
+  const { db, backups } = tenant.paths(uid);
+  const last = lastBackup.get(uid) || 0;
+  if (Date.now() - last < BACKUP_EVERY_MS || !fs.existsSync(db)) return;
+  lastBackup.set(uid, Date.now());
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  fs.copyFileSync(DB, path.join(BACKUPS, `db-${stamp}.json`));
-  const files = fs.readdirSync(BACKUPS).filter(f => f.endsWith('.json')).sort();
-  for (const f of files.slice(0, Math.max(0, files.length - BACKUP_KEEP))) fs.unlinkSync(path.join(BACKUPS, f));
+  fs.copyFileSync(db, path.join(backups, `db-${stamp}.json`));
+  const files = fs.readdirSync(backups).filter(f => f.endsWith('.json')).sort();
+  for (const f of files.slice(0, Math.max(0, files.length - BACKUP_KEEP))) fs.unlinkSync(path.join(backups, f));
 }
 function writeAtomic(file, text) {
   const tmp = file + '.tmp';
   fs.writeFileSync(tmp, text, { mode: 0o600 });
   fs.renameSync(tmp, file);
 }
-function loadConfig() { try { return JSON.parse(fs.readFileSync(CONFIG, 'utf8')); } catch (e) { return { provider: 'anthropic', keys: {}, models: {} }; } }
+function loadConfig(uid) {
+  try { return JSON.parse(fs.readFileSync(tenant.paths(uid).config, 'utf8')); }
+  catch (e) { return { provider: 'anthropic', keys: {}, models: {} }; }
+}
 
 /* ---------- lecture d'une page produit (protégée contre l'accès au réseau local) ---------- */
 function isPrivateIP(ip) {
@@ -168,8 +173,8 @@ const _UA_POOL = [
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:125.0) Gecko/20100101 Firefox/125.0',
 ];
 
-/* ---------- compte acheteur authentifié ---------- */
-let _buyerAuth = null; // { email, accessToken, refreshToken, expiresAt }
+/* ---------- compte acheteur authentifie (par utilisateur dashboard) ---------- */
+const _buyerAuthMap = new Map(); // uid -> { email, accessToken, refreshToken, expiresAt }
 
 function _buyerHeaders(token) {
   return {
@@ -212,14 +217,16 @@ async function _vintedOAuth(body) {
   } catch (e) { clearTimeout(t); throw e; }
 }
 
-async function _getBuyerToken() {
-  if (!_buyerAuth) throw new Error('Non connecté');
-  if (Date.now() < _buyerAuth.expiresAt - 60000) return _buyerAuth.accessToken;
-  const data = await _vintedOAuth({ grant_type: 'refresh_token', refresh_token: _buyerAuth.refreshToken, client_id: 'web' });
-  _buyerAuth.accessToken = data.access_token;
-  _buyerAuth.expiresAt = Date.now() + (data.expires_in || 3600) * 1000;
-  if (data.refresh_token) _buyerAuth.refreshToken = data.refresh_token;
-  return _buyerAuth.accessToken;
+async function _getBuyerToken(uid) {
+  const b = _buyerAuthMap.get(uid);
+  if (!b) throw new Error('Non connecte');
+  if (Date.now() < b.expiresAt - 60000) return b.accessToken;
+  if (!b.refreshToken) throw new Error('Session expiree, reconnecte-toi');
+  const data = await _vintedOAuth({ grant_type: 'refresh_token', refresh_token: b.refreshToken, client_id: 'web' });
+  b.accessToken = data.access_token;
+  b.expiresAt = Date.now() + (data.expires_in || 3600) * 1000;
+  if (data.refresh_token) b.refreshToken = data.refresh_token;
+  return b.accessToken;
 }
 
 // Session anonyme en cache (access_token_web + anon_id + locale)
@@ -664,46 +671,134 @@ async function snipeSearch(queries, filters = {}) {
 
 /* ---------- routes ---------- */
 function hostAllowed(req) {
-  if (HOST !== '127.0.0.1' && HOST !== 'localhost') return true;
+  if (PUBLIC_MODE) return true;
   const h = String(req.headers.host || '').replace(/:\d+$/, '');
   return h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
 }
 
+const PUBLIC_ROUTES = new Set([
+  '/api/health',
+  '/api/auth/register',
+  '/api/auth/login',
+  '/api/auth/me',
+  '/api/billing/webhook',
+  '/api/billing/plans',
+]);
+const PUBLIC_FILES = new Set(['/', '/landing.html', '/login.html', '/logo-hd.png', '/logo-huntd.png', '/logo-wordmark.png', '/favicon.ico']);
+const APP_PATH = '/app';
+const GATED_PREFIXES = ['/api/snipe', '/api/propositions', '/api/vinted', '/api/buyer', '/api/ai/run', '/api/ext-path'];
+function needsPaid(path) { return GATED_PREFIXES.some(p => path === p || path.startsWith(p + '/') || path === p); }
+
 async function handle(req, res) {
-  if (!hostAllowed(req)) return json(res, 403, { error: 'hôte non autorisé' });
+  if (!hostAllowed(req)) return json(res, 403, { error: 'hote non autorise' });
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
 
   if (p === '/api/health') return json(res, 200, { ok: true });
 
+  /* ---- auth ---- */
+  if (p === '/api/auth/register' && req.method === 'POST') {
+    try {
+      const { email, password } = await readJSON(req, 4096);
+      const u = authMod.createUser(email, password);
+      authMod.issueSession(res, u.id, SECURE_COOKIE);
+      return json(res, 200, { user: authMod.publicUser(u) });
+    } catch (e) { return json(res, e.status || 500, { error: e.message }); }
+  }
+  if (p === '/api/auth/login' && req.method === 'POST') {
+    const { email, password } = await readJSON(req, 4096);
+    const u = authMod.findByEmail(email);
+    if (!u || !authMod.checkPwd(password, u.salt, u.hash)) return json(res, 401, { error: 'identifiants invalides' });
+    authMod.issueSession(res, u.id, SECURE_COOKIE);
+    return json(res, 200, { user: authMod.publicUser(u) });
+  }
+  if (p === '/api/auth/me' && req.method === 'GET') {
+    const a = authMod.authFromReq(req);
+    return json(res, 200, { user: a ? authMod.publicUser(a.user) : null, billingEnabled: billing.enabled() });
+  }
+  if (p === '/api/auth/logout' && req.method === 'POST') {
+    const a = authMod.authFromReq(req);
+    if (a) authMod.destroySession(a.sid);
+    authMod.clearCookie(res, 'sid');
+    return json(res, 200, { ok: true });
+  }
+
+  /* ---- Stripe webhook (raw body, non JSON) ---- */
+  if (p === '/api/billing/webhook' && req.method === 'POST') {
+    try {
+      const raw = await new Promise((resolve, reject) => {
+        const chunks = []; let n = 0;
+        req.on('data', c => { n += c.length; if (n > 1024 * 1024) { reject(new Error('webhook trop gros')); req.destroy(); } else chunks.push(c); });
+        req.on('end', () => resolve(Buffer.concat(chunks)));
+        req.on('error', reject);
+      });
+      const evt = billing.verifyWebhook(raw, req.headers['stripe-signature']);
+      billing.handleEvent(evt);
+      return json(res, 200, { received: true });
+    } catch (e) { return json(res, 400, { error: e.message }); }
+  }
+
+  /* ---- auth gate pour toutes les routes /api (sauf whitelist) ---- */
+  const auth = authMod.authFromReq(req);
+  if (p.startsWith('/api/') && !PUBLIC_ROUTES.has(p)) {
+    if (!auth) return json(res, 401, { error: 'non authentifie' });
+    if (needsPaid(p) && !authMod.hasAccess(auth.user)) return json(res, 402, { error: 'abonnement requis', billing: { enabled: billing.enabled() } });
+  }
+  const uid = auth && auth.user.id;
+  const user = auth && auth.user;
+
+  /* ---- billing (checkout + portal) ---- */
+  if (p === '/api/billing/plans' && req.method === 'GET') {
+    return json(res, 200, { enabled: billing.enabled(), plans: billing.availablePlans() });
+  }
+  if (p === '/api/billing/checkout' && req.method === 'POST') {
+    try {
+      const body = await readJSON(req, 1024);
+      const plan = ['day', 'month', 'year'].includes(body.plan) ? body.plan : 'month';
+      return json(res, 200, { url: await billing.checkoutUrl(user, plan) });
+    } catch (e) { return json(res, 500, { error: e.message }); }
+  }
+  if (p === '/api/billing/portal' && req.method === 'POST') {
+    try { return json(res, 200, { url: await billing.portalUrl(user) }); }
+    catch (e) { return json(res, 500, { error: e.message }); }
+  }
+  if (p === '/api/billing/status' && req.method === 'GET') {
+    return json(res, 200, {
+      enabled: billing.enabled(),
+      user: authMod.publicUser(user),
+    });
+  }
+
   if (p === '/api/state') {
+    const { db } = tenant.paths(uid);
     if (req.method === 'GET') {
       let txt = 'null';
-      try { txt = fs.readFileSync(DB, 'utf8'); } catch (e) { /* pas encore de données */ }
+      try { txt = fs.readFileSync(db, 'utf8'); } catch (e) { /* pas encore de donnees */ }
       return send(res, 200, txt);
     }
     if (req.method === 'PUT') {
       const obj = await readJSON(req, MAX_STATE);
       if (!obj || !Array.isArray(obj.accounts) || !Array.isArray(obj.sales)) return json(res, 400, { error: 'format invalide' });
       if (obj.proposals !== undefined && !Array.isArray(obj.proposals)) return json(res, 400, { error: 'format invalide (proposals)' });
-      backupPrevious();
-      writeAtomic(DB, JSON.stringify(obj));
+      backupPrevious(uid);
+      writeAtomic(db, JSON.stringify(obj));
       return json(res, 200, { ok: true });
     }
-    return json(res, 405, { error: 'méthode non autorisée' });
+    return json(res, 405, { error: 'methode non autorisee' });
   }
 
   if (p === '/api/ai/config') {
-    if (req.method === 'GET') return json(res, 200, ai.publicConfig(loadConfig()));
+    const { config } = tenant.paths(uid);
+    if (req.method === 'GET') return json(res, 200, ai.publicConfig(loadConfig(uid)));
     if (req.method === 'PUT') {
       const body = await readJSON(req, 64 * 1024);
-      const cfg = loadConfig();
+      const cfg = loadConfig(uid);
       cfg.keys = cfg.keys || {}; cfg.models = cfg.models || {};
       if (['anthropic', 'openai', 'gemini'].includes(body.provider)) cfg.provider = body.provider;
       for (const prov of ['anthropic', 'openai', 'gemini']) {
         if (body.keys && typeof body.keys[prov] === 'string') {
           const k = body.keys[prov].trim();
-          if (k === '-') delete cfg.keys[prov];      // « - » efface la clé
+          if (k === '-') delete cfg.keys[prov];
           else if (k) cfg.keys[prov] = k;
         }
         if (body.models && typeof body.models[prov] === 'string') cfg.models[prov] = body.models[prov].trim();
@@ -718,10 +813,10 @@ async function handle(req, res) {
         if (pk === '-') delete cfg.keys.pexels;
         else if (pk) cfg.keys.pexels = pk;
       }
-      writeAtomic(CONFIG, JSON.stringify(cfg, null, 1));
+      writeAtomic(config, JSON.stringify(cfg, null, 1));
       return json(res, 200, ai.publicConfig(cfg));
     }
-    return json(res, 405, { error: 'méthode non autorisée' });
+    return json(res, 405, { error: 'methode non autorisee' });
   }
 
   if (p === '/api/catalog/status' && req.method === 'GET') {
@@ -731,7 +826,7 @@ async function handle(req, res) {
 
   if (p === '/api/ai/run' && req.method === 'POST') {
     const body = await readJSON(req, MAX_AI);
-    try { return json(res, 200, await ai.run(loadConfig(), body.task, body.input || {})); }
+    try { return json(res, 200, await ai.run(loadConfig(uid), body.task, body.input || {})); }
     catch (e) { return json(res, 502, { error: e.message }); }
   }
 
@@ -765,7 +860,7 @@ async function handle(req, res) {
       cheapItems = await scrapeVintedCheap();
     }
     try {
-      const result = await ai.scan(loadConfig(), { type, cheapItems });
+      const result = await ai.scan(loadConfig(uid), { type, cheapItems });
       const allItems = [...(result.trends || []), ...(result.arbitrage || [])];
       for (const item of allItems) {
         const kw = item.keywords || item.title;
@@ -793,15 +888,16 @@ async function handle(req, res) {
     const body = await readJSON(req, 64 * 1024);
     if (!body.prompt || typeof body.prompt !== 'string') return json(res, 400, { error: 'prompt manquant' });
     let dataUrls;
-    try { dataUrls = await ai.generateImages(loadConfig(), body.prompt.slice(0, 500)); }
+    try { dataUrls = await ai.generateImages(loadConfig(uid), body.prompt.slice(0, 500)); }
     catch (e) { return json(res, 502, { error: e.message }); }
+    const userPhotos = tenant.paths(uid).photos;
     const urls = [];
     for (const dataUrl of dataUrls) {
       const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
       if (!m) continue;
       const ext = m[1] === 'jpeg' ? 'jpg' : m[1];
       const id = crypto.randomBytes(12).toString('hex');
-      fs.writeFileSync(path.join(PHOTOS, id + '.' + ext), Buffer.from(m[2], 'base64'));
+      fs.writeFileSync(path.join(userPhotos, id + '.' + ext), Buffer.from(m[2], 'base64'));
       urls.push(`photos/${id}.${ext}`);
     }
     return json(res, 200, { urls });
@@ -812,8 +908,24 @@ async function handle(req, res) {
     const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.dataUrl || ''));
     if (!m) return json(res, 400, { error: 'photo JPEG attendue' });
     const id = crypto.randomBytes(12).toString('hex');
-    fs.writeFileSync(path.join(PHOTOS, id + '.jpg'), Buffer.from(m[1], 'base64'));
+    fs.writeFileSync(path.join(tenant.paths(uid).photos, id + '.jpg'), Buffer.from(m[1], 'base64'));
     return json(res, 200, { url: `photos/${id}.jpg`, id });
+  }
+
+  if (p === '/api/img-proxy' && req.method === 'GET') {
+    const imgUrl = url.searchParams.get('url') || '';
+    if (!imgUrl.startsWith('https://images1.vinted.net/') && !imgUrl.startsWith('https://images2.vinted.net/')) return json(res, 400, { error: 'domaine non autorisé' });
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 8000);
+      const r = await fetch(imgUrl, { signal: ctrl.signal, headers: { 'referer': 'https://www.vinted.fr/', 'user-agent': _UA_POOL[0] } });
+      clearTimeout(t);
+      if (!r.ok) return json(res, 502, { error: 'upstream ' + r.status });
+      const ct = r.headers.get('content-type') || 'image/webp';
+      res.writeHead(200, { 'content-type': ct, 'cache-control': 'max-age=86400, immutable', 'access-control-allow-origin': '*' });
+      r.body.pipeTo(new WritableStream({ write(chunk) { res.write(chunk); }, close() { res.end(); } }));
+    } catch (e) { if (!res.headersSent) json(res, 502, { error: e.message }); }
+    return;
   }
 
   if (p === '/api/fetch-meta' && req.method === 'GET') {
@@ -825,8 +937,10 @@ async function handle(req, res) {
 
   if (p.startsWith('/photos/')) {
     const id = p.slice(8);
-    if (!/^[a-f0-9]{24}\.jpg$/.test(id)) return send(res, 404, 'introuvable', 'text/plain; charset=utf-8');
-    return fs.readFile(path.join(PHOTOS, id), (err, buf) => err ? send(res, 404, 'introuvable', 'text/plain; charset=utf-8') : send(res, 200, buf, 'image/jpeg', { 'cache-control': 'max-age=31536000, immutable' }));
+    if (!/^[a-f0-9]{24}\.(jpg|png|webp)$/.test(id)) return send(res, 404, 'introuvable', 'text/plain; charset=utf-8');
+    const ext = id.split('.').pop();
+    const ct = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+    return fs.readFile(path.join(tenant.paths(uid).photos, id), (err, buf) => err ? send(res, 404, 'introuvable', 'text/plain; charset=utf-8') : send(res, 200, buf, ct, { 'cache-control': 'max-age=31536000, immutable' }));
   }
 
   if (p === '/api/buyer/login' && req.method === 'POST') {
@@ -834,14 +948,16 @@ async function handle(req, res) {
     if (!email || !password) return json(res, 400, { error: 'email et password requis' });
     try {
       const data = await _vintedOAuth({ grant_type: 'password', username: email, password, client_id: 'web', scope: 'user' });
-      _buyerAuth = { email, accessToken: data.access_token, refreshToken: data.refresh_token, expiresAt: Date.now() + (data.expires_in || 3600) * 1000 };
-      return json(res, 200, { ok: true, email, expiresAt: _buyerAuth.expiresAt });
+      const b = { email, accessToken: data.access_token, refreshToken: data.refresh_token, expiresAt: Date.now() + (data.expires_in || 3600) * 1000 };
+      _buyerAuthMap.set(uid, b);
+      return json(res, 200, { ok: true, email, expiresAt: b.expiresAt });
     } catch (e) { return json(res, 401, { error: e.message }); }
   }
 
   if (p === '/api/buyer/status' && req.method === 'GET') {
-    if (!_buyerAuth) return json(res, 200, { loggedIn: false });
-    return json(res, 200, { loggedIn: true, email: _buyerAuth.email, expiresAt: _buyerAuth.expiresAt });
+    const b = _buyerAuthMap.get(uid);
+    if (!b) return json(res, 200, { loggedIn: false });
+    return json(res, 200, { loggedIn: true, email: b.email, expiresAt: b.expiresAt });
   }
 
   if (p === '/api/ext-path' && req.method === 'GET') {
@@ -849,7 +965,7 @@ async function handle(req, res) {
   }
 
   if (p === '/api/buyer/logout' && req.method === 'POST') {
-    _buyerAuth = null;
+    _buyerAuthMap.delete(uid);
     return json(res, 200, { ok: true });
   }
 
@@ -866,7 +982,7 @@ async function handle(req, res) {
       const payload = JSON.parse(Buffer.from(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'), 'base64').toString());
       const expiresAt = payload.exp ? payload.exp * 1000 : Date.now() + 3600000;
       const email = payload.email || payload.user_id || 'compte Vinted';
-      _buyerAuth = { email, accessToken: token, refreshToken: null, expiresAt };
+      _buyerAuthMap.set(uid, { email, accessToken: token, refreshToken: null, expiresAt });
       return json(res, 200, { ok: true, email, expiresAt });
     } catch { return json(res, 400, { error: 'JWT invalide' }); }
   }
@@ -878,7 +994,7 @@ async function handle(req, res) {
       const payload = JSON.parse(Buffer.from(accessToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'), 'base64').toString());
       const expiresAt = payload.exp ? payload.exp * 1000 : Date.now() + 3600000;
       const email = payload.email || payload.user_id || 'compte social';
-      _buyerAuth = { email, accessToken, refreshToken: null, expiresAt };
+      _buyerAuthMap.set(uid, { email, accessToken, refreshToken: null, expiresAt });
       return json(res, 200, { ok: true, email, expiresAt });
     } catch { return json(res, 400, { error: 'Token JWT invalide' }); }
   }
@@ -889,7 +1005,7 @@ async function handle(req, res) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 10000);
     try {
-      const token = await _getBuyerToken();
+      const token = await _getBuyerToken(uid);
       const r = await fetch('https://www.vinted.fr/api/v2/transactions', {
         method: 'POST', signal: ctrl.signal,
         headers: _buyerHeaders(token),
@@ -906,12 +1022,225 @@ async function handle(req, res) {
     } catch (e) { clearTimeout(t); return json(res, e.message === 'Non connecté' ? 401 : 502, { error: e.message }); }
   }
 
-  if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'méthode non autorisée' });
+  /* ---- Automatisations Vinted ---- */
+
+  if (p === '/api/vinted/offer' && req.method === 'POST') {
+    const { itemId, price } = await readJSON(req, 4096);
+    if (!itemId || !price) return json(res, 400, { error: 'itemId et price requis' });
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const token = await _getBuyerToken(uid);
+      const r = await fetch(`https://www.vinted.fr/api/v2/items/${itemId}/negotiations`, {
+        method: 'POST', signal: ctrl.signal, headers: _buyerHeaders(token),
+        body: JSON.stringify({ negotiation: { price: String(price) } }),
+      });
+      clearTimeout(t);
+      const d = await r.json();
+      if (!r.ok) return json(res, r.status, { error: d.message || `Vinted ${r.status}` });
+      return json(res, 200, { ok: true, negotiation: d.negotiation || d });
+    } catch (e) { clearTimeout(t); return json(res, 502, { error: e.message }); }
+  }
+
+  if (p === '/api/vinted/message' && req.method === 'POST') {
+    const { itemId, body } = await readJSON(req, 8192);
+    if (!itemId || !body) return json(res, 400, { error: 'itemId et body requis' });
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const token = await _getBuyerToken(uid);
+      // Create conversation
+      const cr = await fetch('https://www.vinted.fr/api/v2/conversations', {
+        method: 'POST', signal: ctrl.signal, headers: _buyerHeaders(token),
+        body: JSON.stringify({ conversation: { item_id: Number(itemId) } }),
+      });
+      clearTimeout(t);
+      const cd = await cr.json();
+      if (!cr.ok) return json(res, cr.status, { error: cd.message || `Vinted ${cr.status}` });
+      const convId = (cd.conversation || cd).id;
+      const ctrl2 = new AbortController(); const t2 = setTimeout(() => ctrl2.abort(), 10000);
+      const mr = await fetch(`https://www.vinted.fr/api/v2/conversations/${convId}/messages`, {
+        method: 'POST', signal: ctrl2.signal, headers: _buyerHeaders(token),
+        body: JSON.stringify({ message: { body } }),
+      });
+      clearTimeout(t2);
+      const md = await mr.json();
+      if (!mr.ok) return json(res, mr.status, { error: md.message || `Vinted ${mr.status}` });
+      return json(res, 200, { ok: true, conversationId: convId });
+    } catch (e) { return json(res, 502, { error: e.message }); }
+  }
+
+  if (p === '/api/vinted/favourite' && req.method === 'POST') {
+    const { itemId } = await readJSON(req, 4096);
+    if (!itemId) return json(res, 400, { error: 'itemId requis' });
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const token = await _getBuyerToken(uid);
+      const r = await fetch(`https://www.vinted.fr/api/v2/items/${itemId}/favourite`, {
+        method: 'POST', signal: ctrl.signal, headers: _buyerHeaders(token), body: '{}',
+      });
+      clearTimeout(t);
+      const d = await r.json().catch(() => ({}));
+      return json(res, 200, { ok: r.ok, status: r.status, detail: d });
+    } catch (e) { clearTimeout(t); return json(res, 502, { error: e.message }); }
+  }
+
+  if (p === '/api/vinted/my-items' && req.method === 'GET') {
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const token = await _getBuyerToken(uid);
+      // Decode userId from JWT
+      const payload = JSON.parse(Buffer.from(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'), 'base64').toString());
+      const userId = payload.user_id || payload.sub;
+      if (!userId) return json(res, 400, { error: 'userId introuvable dans le token' });
+      const r = await fetch(`https://www.vinted.fr/api/v2/users/${userId}/items?page=1&per_page=50`, {
+        signal: ctrl.signal, headers: _buyerHeaders(token),
+      });
+      clearTimeout(t);
+      const d = await r.json();
+      if (!r.ok) return json(res, r.status, { error: d.message || `Vinted ${r.status}` });
+      return json(res, 200, { items: (d.items || []).map(i => ({ id: i.id, title: i.title, price: i.price_numeric })) });
+    } catch (e) { clearTimeout(t); return json(res, 502, { error: e.message }); }
+  }
+
+  if (p === '/api/vinted/bump' && req.method === 'POST') {
+    const { itemId } = await readJSON(req, 4096);
+    if (!itemId) return json(res, 400, { error: 'itemId requis' });
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const token = await _getBuyerToken(uid);
+      const r = await fetch(`https://www.vinted.fr/api/v2/items/${itemId}/bump`, {
+        method: 'POST', signal: ctrl.signal, headers: _buyerHeaders(token), body: '{}',
+      });
+      clearTimeout(t);
+      const d = await r.json().catch(() => ({}));
+      return json(res, 200, { ok: r.ok, status: r.status, detail: d });
+    } catch (e) { clearTimeout(t); return json(res, 502, { error: e.message }); }
+  }
+
+  if (p === '/api/vinted/offers-received' && req.method === 'GET') {
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const token = await _getBuyerToken(uid);
+      const r = await fetch('https://www.vinted.fr/api/v2/negotiations?role=seller&status=pending&page=1&per_page=20', {
+        signal: ctrl.signal, headers: _buyerHeaders(token),
+      });
+      clearTimeout(t);
+      const d = await r.json();
+      if (!r.ok) return json(res, r.status, { error: d.message || `Vinted ${r.status}` });
+      return json(res, 200, { negotiations: d.negotiations || [] });
+    } catch (e) { clearTimeout(t); return json(res, 502, { error: e.message }); }
+  }
+
+  if (p === '/api/vinted/accept-offer' && req.method === 'POST') {
+    const { negotiationId } = await readJSON(req, 4096);
+    if (!negotiationId) return json(res, 400, { error: 'negotiationId requis' });
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const token = await _getBuyerToken(uid);
+      const r = await fetch(`https://www.vinted.fr/api/v2/negotiations/${negotiationId}`, {
+        method: 'PATCH', signal: ctrl.signal, headers: _buyerHeaders(token),
+        body: JSON.stringify({ negotiation: { status: 'accepted' } }),
+      });
+      clearTimeout(t);
+      const d = await r.json();
+      if (!r.ok) return json(res, r.status, { error: d.message || `Vinted ${r.status}` });
+      return json(res, 200, { ok: true, negotiation: d.negotiation || d });
+    } catch (e) { clearTimeout(t); return json(res, 502, { error: e.message }); }
+  }
+
+  if (p === '/api/vinted/seller-items' && req.method === 'GET') {
+    const url = new URL('https://x.x' + req.url);
+    const sellerId = url.searchParams.get('sellerId');
+    const since = url.searchParams.get('since'); // timestamp ms
+    if (!sellerId) return json(res, 400, { error: 'sellerId requis' });
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const token = await _getBuyerToken(uid);
+      const r = await fetch(`https://www.vinted.fr/api/v2/users/${sellerId}/items?page=1&per_page=20&order=newest_first`, {
+        signal: ctrl.signal, headers: _buyerHeaders(token),
+      });
+      clearTimeout(t);
+      const d = await r.json();
+      if (!r.ok) return json(res, r.status, { error: d.message || `Vinted ${r.status}` });
+      let items = d.items || [];
+      if (since) items = items.filter(i => new Date(i.created_at_ts || i.created_at).getTime() > Number(since));
+      return json(res, 200, { items: items.map(i => ({ id: i.id, title: i.title, price: i.price_numeric, url: i.url, image: i.photos?.[0]?.url })) });
+    } catch (e) { clearTimeout(t); return json(res, 502, { error: e.message }); }
+  }
+
+  if (p === '/api/vinted/feedback' && req.method === 'POST') {
+    const { transactionId, body: fbBody, rating } = await readJSON(req, 4096);
+    if (!transactionId) return json(res, 400, { error: 'transactionId requis' });
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const token = await _getBuyerToken(uid);
+      const r = await fetch('https://www.vinted.fr/api/v2/feedbacks', {
+        method: 'POST', signal: ctrl.signal, headers: _buyerHeaders(token),
+        body: JSON.stringify({ feedback: { transaction_id: Number(transactionId), rating: rating || 'positive', body: fbBody || '' } }),
+      });
+      clearTimeout(t);
+      const d = await r.json();
+      if (!r.ok) return json(res, r.status, { error: d.message || `Vinted ${r.status}` });
+      return json(res, 200, { ok: true });
+    } catch (e) { clearTimeout(t); return json(res, 502, { error: e.message }); }
+  }
+
+  if (p === '/api/buyer/auto-buy' && req.method === 'POST') {
+    const { itemId, maxPrice } = await readJSON(req, 4096);
+    if (!itemId) return json(res, 400, { error: 'itemId requis' });
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const token = await _getBuyerToken(uid);
+      // Vérifie le prix actuel de l'item avant d'acheter
+      const itemR = await fetch(`https://www.vinted.fr/api/v2/items/${itemId}`, { signal: ctrl.signal, headers: _buyerHeaders(token) });
+      const itemData = await itemR.json();
+      const item = itemData.item || itemData;
+      const price = parseFloat(item.price_numeric || item.price || 0);
+      if (maxPrice != null && price > Number(maxPrice)) {
+        clearTimeout(t);
+        return json(res, 200, { error: `Prix ${price}€ dépasse le max ${maxPrice}€` });
+      }
+      // Initie la transaction
+      const txR = await fetch('https://www.vinted.fr/api/v2/transactions', {
+        method: 'POST', signal: ctrl.signal,
+        headers: _buyerHeaders(token),
+        body: JSON.stringify({ transaction: { item_id: Number(itemId) } }),
+      });
+      clearTimeout(t);
+      const data = await txR.json();
+      if (!txR.ok) return json(res, txR.status, { error: data.message || `Vinted erreur ${txR.status}` });
+      const tx = data.transaction || data;
+      const purchaseId = tx.purchase_id || tx.purchaseId;
+      const orderId = tx.id;
+      if (!purchaseId || !orderId) return json(res, 502, { error: 'Réponse Vinted inattendue', raw: data });
+      return json(res, 200, {
+        ok: true,
+        itemId: Number(itemId),
+        price,
+        title: item.title || '',
+        checkoutUrl: `https://www.vinted.fr/checkout?purchase_id=${purchaseId}&order_id=${orderId}&order_type=transaction`,
+      });
+    } catch (e) { clearTimeout(t); return json(res, e.message === 'Non connecté' ? 401 : 502, { error: e.message }); }
+  }
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'methode non autorisee' });
   let rel;
   try { rel = decodeURIComponent(p); } catch (e) { return send(res, 400, 'URL invalide', 'text/plain; charset=utf-8'); }
-  if (rel === '/') rel = '/index.html';
+  if (rel === '/') rel = '/landing.html';
+  else if (rel === '/app' || rel === '/app/') rel = '/index.html';
+  else if (rel.startsWith('/app/')) rel = rel.slice(4);
   const file = path.normalize(path.join(ROOT, rel));
   if (!file.startsWith(ROOT + path.sep)) return send(res, 403, 'interdit', 'text/plain; charset=utf-8');
+  const needsAuth = p.startsWith('/app') || rel === '/index.html';
+  const isPublic = PUBLIC_FILES.has(rel) || rel.startsWith('/css/') || rel.startsWith('/img/') || rel.endsWith('.css') || rel.endsWith('.ico') || rel.endsWith('.png') || rel.endsWith('.svg') || rel.endsWith('.jpg') || rel.endsWith('.webp');
+  if (needsAuth && !auth) {
+    res.writeHead(302, { location: '/login.html?next=' + encodeURIComponent(p) });
+    return res.end();
+  }
+  if (!auth && !isPublic && !needsAuth) {
+    res.writeHead(302, { location: '/login.html' });
+    return res.end();
+  }
   fs.readFile(file, (err, buf) => {
     if (err) return send(res, 404, 'introuvable', 'text/plain; charset=utf-8');
     send(res, 200, buf, TYPES[path.extname(file)] || 'application/octet-stream');
