@@ -4,3 +4,7 @@ data/db.json
 data/backups/
 data/photos/
 .env
+data/users/
+data/users.json
+data/.secret
+*.tmp

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huntd - Connexion</title>
+<style>
+  :root { color-scheme: dark; --bg:#060606; --card:rgba(255,255,255,0.03); --line:rgba(255,255,255,0.1); --text:#f2f2f2; --muted:#888; --accent:#2dd4bf; --red:#f87171; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:400 15px/1.5 "Inter", system-ui, sans-serif; min-height:100vh; display:grid; place-items:center; padding:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:32px; width:100%; max-width:380px; backdrop-filter:blur(10px); }
+  h1 { margin:0 0 4px; font-size:22px; font-weight:600; letter-spacing:-.01em; }
+  .sub { color:var(--muted); font-size:13px; margin-bottom:24px; }
+  .tabs { display:flex; gap:4px; margin-bottom:20px; background:rgba(255,255,255,0.04); padding:4px; border-radius:10px; }
+  .tabs button { flex:1; background:transparent; border:0; color:var(--muted); padding:8px; border-radius:7px; cursor:pointer; font:inherit; font-weight:500; }
+  .tabs button.on { background:rgba(255,255,255,0.08); color:var(--text); }
+  label { display:block; font-size:12px; color:var(--muted); margin:14px 0 6px; font-weight:500; }
+  input { width:100%; background:rgba(255,255,255,0.04); border:1px solid var(--line); color:var(--text); padding:10px 12px; border-radius:9px; font:inherit; }
+  input:focus { outline:none; border-color:var(--accent); }
+  button.primary { width:100%; margin-top:20px; background:var(--accent); color:#000; border:0; padding:11px; border-radius:10px; font:inherit; font-weight:600; cursor:pointer; }
+  button.primary:hover { filter:brightness(1.08); }
+  button.primary:disabled { opacity:.5; cursor:not-allowed; }
+  .err { color:var(--red); font-size:13px; margin-top:12px; min-height:18px; }
+  .foot { text-align:center; color:var(--muted); font-size:12px; margin-top:20px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Huntd</h1>
+  <div class="sub">Tableau de bord Vinted pour revendeurs.</div>
+  <div class="tabs">
+    <button id="tLogin" class="on">Connexion</button>
+    <button id="tSignup">Creer un compte</button>
+  </div>
+  <form id="f" autocomplete="on">
+    <label for="email">Email</label>
+    <input id="email" type="email" required autocomplete="email">
+    <label for="pwd">Mot de passe</label>
+    <input id="pwd" type="password" required autocomplete="current-password" minlength="8">
+    <button class="primary" id="go" type="submit">Se connecter</button>
+    <div class="err" id="err"></div>
+  </form>
+  <div class="foot" id="foot">7 jours d'essai gratuit a l'inscription.</div>
+</div>
+<script>
+const qs = new URLSearchParams(location.search);
+const plan = qs.get('plan');
+const next = qs.get('next') || '/app';
+let mode = qs.get('mode') === 'signup' ? 'signup' : 'login';
+const f = document.getElementById('f');
+const err = document.getElementById('err');
+const go = document.getElementById('go');
+const pwd = document.getElementById('pwd');
+const tL = document.getElementById('tLogin');
+const tS = document.getElementById('tSignup');
+function setMode(m) {
+  mode = m;
+  tL.classList.toggle('on', m === 'login');
+  tS.classList.toggle('on', m === 'signup');
+  go.textContent = m === 'login' ? 'Se connecter' : (plan ? "S'inscrire et payer" : "S'inscrire");
+  pwd.autocomplete = m === 'login' ? 'current-password' : 'new-password';
+  err.textContent = '';
+}
+setMode(mode);
+tL.onclick = () => setMode('login');
+tS.onclick = () => setMode('signup');
+f.onsubmit = async (e) => {
+  e.preventDefault();
+  err.textContent = '';
+  go.disabled = true;
+  try {
+    const r = await fetch(`/api/auth/${mode === 'login' ? 'login' : 'register'}`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: document.getElementById('email').value, password: pwd.value }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'erreur');
+    if (plan) {
+      const cr = await fetch('/api/billing/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan }) });
+      const cd = await cr.json();
+      if (cr.ok && cd.url) { location.href = cd.url; return; }
+    }
+    location.href = next;
+  } catch (e) { err.textContent = e.message; }
+  go.disabled = false;
+};
+fetch('/api/auth/me').then(r => r.json()).then(d => { if (d.user && !plan) location.href = next; });
+</script>
+</body>
+</html>
