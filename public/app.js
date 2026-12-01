@@ -2383,7 +2383,7 @@ function renderLive() {
 let _finderBusy = false;
 let _finderLastData = null;
 let _finderLastQ = '';
-let _finderFilters = { sort: 'pop', price: '', agent: '', cat: '' };
+let _finderFilters = {};
 let _finderView = 'grid';
 
 function finderSkeleton() {
@@ -2442,10 +2442,6 @@ function renderFinder() {
     btn.addEventListener('click', () => run());
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
 
-    const FF_LABELS = { sort: 'Popularité', agent: 'Agent', price: 'Prix max', cat: 'Catégorie' };
-    const FF_BTNS = { sort: $('#ff-sort-btn'), agent: $('#ff-agent-btn'), price: $('#ff-price-btn'), cat: $('#ff-cat-btn') };
-    const FF_MENUS = { sort: $('#ff-sort-menu'), agent: $('#ff-agent-menu'), price: $('#ff-price-menu'), cat: $('#ff-cat-menu') };
-
     const svgClock = `<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="6" cy="6" r="4.5"/><path d="M6 3.5v2.75L7.5 8"/></svg>`;
     const renderHistory = () => {
       const hDiv = $('#finder-history');
@@ -2469,41 +2465,6 @@ function renderFinder() {
       } catch { hDiv.innerHTML = ''; }
     };
     renderHistory();
-
-    const closeAllMenus = () => Object.values(FF_MENUS).forEach(m => m && (m.hidden = true));
-
-    Object.entries(FF_BTNS).forEach(([key, btn]) => {
-      if (!btn) return;
-      btn.addEventListener('click', e => {
-        e.stopPropagation();
-        const menu = FF_MENUS[key];
-        const wasHidden = menu.hidden;
-        closeAllMenus();
-        menu.hidden = !wasHidden;
-      });
-    });
-
-    document.addEventListener('click', e => {
-      const item = e.target.closest('.ff-dd-item');
-      if (item) {
-        const key = item.dataset.key;
-        const val = item.dataset.val;
-        _finderFilters[key] = val;
-        FF_MENUS[key].querySelectorAll('.ff-dd-item').forEach(i => i.classList.toggle('active', i.dataset.val === val));
-        const label = item.textContent.trim();
-        const btn = FF_BTNS[key];
-        if (btn) {
-          const svg = btn.querySelector('svg');
-          btn.textContent = val ? label : FF_LABELS[key];
-          if (svg) btn.appendChild(svg);
-          btn.classList.toggle('active', !!val);
-        }
-        closeAllMenus();
-        if (_finderLastData) renderFinderResults(_finderLastData, _finderLastQ);
-        return;
-      }
-      if (!e.target.closest('.ff-pill-wrap')) closeAllMenus();
-    });
 
     const camBtn = $('#finder-cam-btn');
     const imgInput = $('#finder-img-input');
@@ -2571,17 +2532,7 @@ function renderFinderResults(data, q) {
     return 'fp-tag-default';
   };
 
-  const { sort: fSort, price: fPrice, agent: fAgent, cat: fCat } = _finderFilters;
-
-  let filtered = [...products];
-  if (fPrice) filtered = filtered.filter(p => !p.price_min || p.price_min <= Number(fPrice));
-  if (fCat) filtered = filtered.filter(p => Array.isArray(p.tags) && p.tags.some(t => (t||'').toLowerCase().includes(fCat.toLowerCase())));
-
-  const sortFn = fSort === 'price-asc' ? (a,b) => (a.price_min||0)-(b.price_min||0)
-    : fSort === 'price-desc' ? (a,b) => (b.price_min||0)-(a.price_min||0)
-    : fSort === 'rating' ? (a,b) => (b.rating||4)-(a.rating||4)
-    : (a,b) => (b.rating||4)-(a.rating||4);
-  const sorted = filtered.sort(sortFn);
+  const sorted = [...products].sort((a,b) => (b.rating||4)-(a.rating||4));
 
   const copySvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
 
@@ -2654,30 +2605,6 @@ function renderFinderResults(data, q) {
     vtList.addEventListener('click', () => { _finderView='list'; grid.classList.add('lv'); vtList.classList.add('on'); vtGrid.classList.remove('on'); });
   }
 
-  const catMenu = $('#ff-cat-menu');
-  const catWrap = $('#ff-cat-wrap');
-  if (catMenu && catWrap) {
-    const cats = [...new Set(sorted.flatMap(p => Array.isArray(p.tags) ? p.tags.filter(t => t && t.length > 1) : []))].slice(0,10);
-    if (cats.length) {
-      catWrap.hidden = false;
-      catMenu.innerHTML = `<button class="ff-dd-item${!_finderFilters.cat?' active':''}" data-key="cat" data-val="">Toutes catégories</button>`
-        + cats.map(c => `<button class="ff-dd-item${_finderFilters.cat===c?' active':''}" data-key="cat" data-val="${esc(c)}">${esc(c)}</button>`).join('');
-    }
-  }
-
-  const agentCounts = {};
-  sorted.forEach(r => { (Array.isArray(r.agentSites)?r.agentSites:[]).forEach(a => { agentCounts[a.name] = (agentCounts[a.name]||0)+1; }); });
-  const agMenu = $('#ff-agent-menu');
-  if (agMenu) {
-    agMenu.querySelectorAll('.ff-dd-item[data-val]').forEach(item => {
-      const val = item.dataset.val;
-      if (val && agentCounts[val] != null) {
-        const img = item.querySelector('img');
-        item.textContent = `${val} (${agentCounts[val]})`;
-        if (img) item.prepend(img);
-      }
-    });
-  }
 }
 
 function render() {
