@@ -2256,12 +2256,14 @@ function startGlobe(salesMarkers, snipeMarkers) {
     const cx = S / 2, cy = S / 2;
     const gcx = cx + st.panX, gcy = cy + st.panY;
     const R = S * 0.455 * zoom;
-    const aura = ctx.createRadialGradient(gcx, gcy, R * 0.88, gcx, gcy, R * 1.22);
-    aura.addColorStop(0, 'rgba(45,212,191,0)');
-    aura.addColorStop(0.5, dark ? 'rgba(45,212,191,0.03)' : 'rgba(45,212,191,0.022)');
-    aura.addColorStop(0.8, dark ? 'rgba(59,130,246,0.018)' : 'rgba(59,130,246,0.013)');
-    aura.addColorStop(1, 'rgba(45,212,191,0)');
-    ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(gcx, gcy, R * 1.22, 0, 7); ctx.fill();
+    if (!dark) {
+      const aura = ctx.createRadialGradient(gcx, gcy, R * 0.88, gcx, gcy, R * 1.22);
+      aura.addColorStop(0, 'rgba(45,212,191,0)');
+      aura.addColorStop(0.5, 'rgba(45,212,191,0.022)');
+      aura.addColorStop(0.8, 'rgba(59,130,246,0.013)');
+      aura.addColorStop(1, 'rgba(45,212,191,0)');
+      ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(gcx, gcy, R * 1.22, 0, 7); ctx.fill();
+    }
     const grad = ctx.createRadialGradient(gcx - R * 0.3, gcy - R * 0.35, R * 0.1, gcx, gcy, R * 1.0);
     if (dark) {
       grad.addColorStop(0, 'rgba(20,38,70,0.92)');

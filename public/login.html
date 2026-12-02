@@ -36,7 +36,11 @@
     <label for="email">Email</label>
     <input id="email" type="email" required autocomplete="email">
     <label for="pwd">Mot de passe</label>
-    <input id="pwd" type="password" required autocomplete="current-password" minlength="8">
+    <input id="pwd" type="password" autocomplete="current-password">
+    <div style="display:flex;align-items:center;gap:8px;margin-top:14px">
+      <input type="checkbox" id="remember" style="width:auto;accent-color:var(--accent);cursor:pointer">
+      <label for="remember" style="margin:0;cursor:pointer;font-size:13px;color:var(--muted)">Mémoriser pendant 30 jours</label>
+    </div>
     <button class="primary" id="go" type="submit">Se connecter</button>
     <div class="err" id="err"></div>
   </form>
@@ -71,7 +75,7 @@ f.onsubmit = async (e) => {
   try {
     const r = await fetch(`/api/auth/${mode === 'login' ? 'login' : 'register'}`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email: document.getElementById('email').value, password: pwd.value }),
+      body: JSON.stringify({ email: document.getElementById('email').value, password: pwd.value, remember: document.getElementById('remember').checked }),
     });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'erreur');
